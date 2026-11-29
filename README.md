@@ -1,14 +1,14 @@
 # Shuyang's Engineering Notebook
 
-个人工程学习与项目笔记网站，整理项目架构、技术栈、实现细节、数据库知识和面试问题，并提供交互式图示与浏览器笔记功能。
+A personal engineering notebook covering project architecture, technology stacks, implementation details, database concepts, and interview questions, with interactive diagrams and browser-based notes.
 
-## 如何打开
+## Getting Started
 
-这是一个纯 HTML / CSS / JavaScript 静态网站，无需 npm、构建步骤或后端服务。
+This is a static HTML, CSS, and JavaScript website. It requires no npm dependencies, build step, or application backend.
 
-### 推荐：通过本地服务器打开
+### Recommended: Run a Local Server
 
-先安装 Git 和 Python 3，然后在终端执行：
+Install Git and Python 3, then run:
 
 ```bash
 git clone https://github.com/shuyangzhang-sde/shuyangzhang-engineering-notebook.git
@@ -16,58 +16,64 @@ cd shuyangzhang-engineering-notebook
 python3 scripts/serve.py
 ```
 
-在浏览器打开 **<http://localhost:8000>**，从首页选择项目或知识专题即可阅读。终端保持运行；结束时按 `Ctrl+C` 停止服务器。如果端口已被占用，可以运行 `python3 scripts/serve.py 8001`，并打开对应地址。
+Open **<http://localhost:8000>** in your browser and choose a project or knowledge topic from the homepage. Keep the terminal running while browsing. Press `Ctrl+C` to stop the server.
 
-如果已经下载了项目，直接在项目文件夹内运行上面的 `python3 scripts/serve.py` 命令即可。也可以在 VS Code 中用 Live Server 打开 `index.html`。
+If port 8000 is already in use, run `python3 scripts/serve.py 8001` and open <http://localhost:8001> instead.
 
-### 快速查看
+If you have already downloaded the project, run `python3 scripts/serve.py` from the project directory. You can also open `index.html` with the Live Server extension in VS Code.
 
-双击根目录的 `index.html`，用浏览器打开即可查看静态页面。日常阅读和使用笔记功能建议采用上面的本地服务器方式，以保持固定的访问地址。
+### Quick Preview
 
-## 内容
+Double-click `index.html` in the project root to view the static pages in your browser. For regular reading and personal notes, use the local server with a consistent address.
 
-- **Real-time Analytics Dashboard**：实时分析系统架构、PostgreSQL、Redis、WebSocket、Kubernetes、扩缩容与工程决策。
-- **Tea Ordering System**：点单系统架构、订单流程、数据存储、实时更新、AWS 部署和技术栈。
-- **Commerce**：电商系统与 Java / Spring Boot、MySQL、Redis、RocketMQ 等技术笔记。
-- **AI Voice Agent**：语音应用专题入口与相关笔记页面。
-- **Database**：SQL、查询规划与执行、B-tree、BRIN、复合索引、PostgreSQL / MySQL，以及 Rollup 和预聚合。
-- **交互演示与个人笔记**：查询规划、索引、实时通信等演示，以及按页面保存的笔记。
+## Topics
 
-部分专题仍在持续补充中。
+- **Real-time Analytics Dashboard**: System architecture, PostgreSQL, Redis, WebSocket, Kubernetes, scaling, deployment, and engineering decisions.
+- **Tea Ordering System**: Architecture, order lifecycle, data storage, real-time updates, AWS deployment, and technology guides.
+- **Commerce**: E-commerce systems and notes on Java, Spring Boot, MySQL, Redis, RocketMQ, and related technologies.
+- **AI Voice Agent**: An entry point for voice application topics and related notebook pages.
+- **Database**: SQL, query planning and execution, B-tree, BRIN, composite indexes, PostgreSQL, MySQL, rollups, and pre-aggregation.
+- **Interactive Demos and Personal Notes**: Demonstrations of query planning, indexes, and real-time communication, plus notes saved per page.
 
-## 笔记如何保存
+Some topics are still being expanded.
 
-页面笔记保存在当前浏览器的 `localStorage` 中，刷新后会恢复。笔记不会写入项目文件，也不会随 Git 提交或推送到 GitHub，且不会自动跨浏览器、设备同步。
+## Personal Note Storage
 
-请尽量使用相同的浏览器和固定访问地址（例如 `http://localhost:8000`）。切换协议、主机名或端口，会使用不同的浏览器存储；清除网站数据也会删除对应的本地笔记。
+Page notes are saved in your current browser's `localStorage` and restored after a refresh. They are not written to project files, included in Git commits, or pushed to GitHub. Notes do not automatically sync across browsers or devices.
 
-## 目录结构
+Use the same browser and a consistent address, such as `http://localhost:8000`. Changing the protocol, hostname, or port uses a different browser storage location. Clearing site data also removes the corresponding local notes.
+
+## Directory Structure
 
 ```text
 .
-├── index.html                  # 网站首页
-├── README.md                   # 打开方式与项目介绍
-├── projects/                   # 项目笔记
-│   ├── analytics/              # 实时分析系统
-│   ├── tea-ordering/           # 点单系统
-│   ├── commerce/               # 电商系统
-│   └── voice-agent/            # AI 语音应用
+├── index.html                  # Website homepage
+├── README.md                   # Project overview and setup instructions
+├── projects/                   # Project notebooks
+│   ├── analytics/              # Real-time analytics system
+│   ├── tea-ordering/           # Tea ordering system
+│   ├── commerce/               # E-commerce system
+│   └── voice-agent/            # AI voice application
 ├── knowledge/
-│   └── database/               # SQL、索引、查询规划与性能优化
+│   └── database/               # SQL, indexes, query planning, and performance
 ├── assets/
-│   ├── css/                    # 共享与专题样式
-│   ├── js/                     # 导航、笔记与交互演示
-│   └── images/                 # 图片与 SVG 图示
+│   ├── css/                    # Shared and topic-specific styles
+│   ├── js/                     # Navigation, notes, and interactive demos
+│   └── images/                 # Images and SVG diagrams
 ├── design/
-│   ├── mockups/                # 首页设计方案
-│   └── previews/               # 界面截图、设计预览与提示词
+│   ├── mockups/                # Homepage design concepts
+│   └── previews/               # Screenshots, design previews, and prompts
 ├── docs/
-│   ├── UI_RESTRICTIONS.md      # 已确认的 UI 与交互要求
-│   └── legacy-paths.json       # 旧页面地址与新路径的对应关系
+│   ├── UI_RESTRICTIONS.md      # Established UI and interaction requirements
+│   └── legacy-paths.json       # Mapping from old page URLs to new paths
 └── scripts/
-    └── serve.py                # 本地服务器，兼容旧页面书签
+    └── serve.py                # Local server with support for old page URLs
 ```
 
-从首页进入各专题即可阅读。修改 HTML、CSS 或 JavaScript 后保存，刷新浏览器即可查看结果，无需重新构建。
+## Editing and URL Compatibility
 
-页面按专题迁入子目录后，仍沿用原来的浏览器笔记存储键；在相同浏览器和访问地址下，已有笔记会继续显示。本地启动脚本也会把旧的根目录页面地址跳转到新路径，并保留查询参数与章节锚点。普通静态服务器也可以运行新目录结构，但旧地址跳转需要使用这里提供的启动脚本。
+Browse topics from the homepage. After editing HTML, CSS, or JavaScript, save your changes and refresh the browser. No rebuild is required.
+
+Pages retain their original browser note storage keys after moving into topic directories. Existing notes remain available when using the same browser and site address.
+
+The provided local server redirects old root-level page URLs to their new paths while preserving query parameters and section fragments. Other static servers can serve the new directory structure, but compatibility redirects for old URLs require the provided startup script.
