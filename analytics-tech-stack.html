@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Tech Stack — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+<style>
+.analytics .tech-stack-table table{font-size:14px;line-height:1.6}
+.analytics .tech-stack-table th,.analytics .tech-stack-table td{border:1px solid #d1d9e0;padding:10px 14px;color:#1f2328}
+.analytics .tech-stack-table thead th{background:#f6f8fa;font-weight:600}
+.analytics .tech-stack-table tbody tr:nth-child(even){background:#f6f8fa}
+.analytics .tech-stack-table tbody th{min-width:190px;width:28%;font-weight:600}
+.analytics .tech-stack-table td:first-child{width:23%;min-width:140px}
+.tech-stack-table a{color:#0969da;text-decoration:none}
+.tech-stack-table a:hover{text-decoration:underline}
+.tech-stack-table .stack-runtime{color:#59636e;font-weight:400;font-size:13px}
+.tech-stack-table tr[id]{scroll-margin-top:88px}
+@media(max-width:600px){.analytics .tech-stack-table table{min-width:640px}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Tech Stack</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" aria-current="page" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter" id="tech-stack" aria-labelledby="tech-stack-heading">
+    <p class="breadcrumb">Real-Time Analytics<span>/</span>Tech Stack</p>
+    <h1 id="tech-stack-heading">Tech Stack</h1>
+    <p>Each layer handles a different part of collecting, storing, and presenting live events.</p>
+    <div class="analytics-table tech-stack-table" role="region" aria-label="Project tech stack" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Layer</th><th scope="col">Technology</th><th scope="col">Role in this project</th></tr></thead>
+        <tbody>
+          <tr id="python-flask"><td>Backend</td><th scope="row"><a href="./analytics-tech-python-flask.html">Python &amp; Flask</a></th><td>Validate and ingest events, expose the statistics API, and serve the website tracker.</td></tr>
+          <tr id="postgresql-card"><td>Database</td><th scope="row"><a href="./analytics-tech-postgresql.html">PostgreSQL</a></th><td>Store raw event history and <a href="./analytics-tech-postgresql-rollup.html">per-minute rollups</a> for fast dashboard queries.</td></tr>
+          <tr id="redis-card"><td>Cache &amp; messaging</td><th scope="row"><a href="./analytics-tech-redis.html">Redis</a></th><td>Maintain live counters and approximate unique-user counts; use <a href="./analytics-tech-redis-pubsub.html">Pub/Sub</a> to fan out events across backend workers.</td></tr>
+          <tr id="websockets"><td>Real-time delivery</td><th scope="row"><a href="./analytics-tech-websockets.html">WebSockets &amp; flask-sock</a><br><span class="stack-runtime">gevent &amp; Gunicorn</span></th><td>Push live updates to connected browsers and run concurrent backend connections.</td></tr>
+          <tr id="react-vite-recharts"><td>Frontend</td><th scope="row"><a href="./analytics-tech-react-vite-recharts.html">React, Vite &amp; Recharts</a></th><td>Build the dashboard interface, bundle the frontend, and render event charts.</td></tr>
+          <tr id="docker-kubernetes"><td>Containers &amp; orchestration</td><th scope="row"><a href="./analytics-tech-docker-kubernetes.html">Docker &amp; Kubernetes</a></th><td>Run services locally and configure deployments, health checks, and <a href="./analytics-tech-kubernetes-hpa-metrics.html">horizontal autoscaling</a>.</td></tr>
+          <tr id="vercel"><td>Serverless hosting</td><th scope="row"><a href="./analytics-tech-vercel.html">Vercel</a></th><td>Host the serverless demo with HTTP polling and on-demand Wikipedia ingestion.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    
+
+    
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+</body>
+</html>

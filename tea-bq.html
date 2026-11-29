@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tea Ordering System project notebook.">
+<title>BQ — Tea Ordering System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">BQ</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./tea-ordering-system.html" title="Tea Ordering System">Tea Ordering System</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./tea-ordering-system.html">Overview</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./tea-architecture.html">Architecture</a></div></div><ul class="topic-list"><li><a title="Local runtime" href="./tea-architecture-local-runtime.html">Local runtime</a></li><li><a title="AWS deployment" href="./tea-architecture-aws-deployment.html">AWS deployment</a></li><li><a title="Code modules" href="./tea-architecture-code-modules.html">Code modules</a></li><li><a title="Data &amp; cache" href="./tea-architecture-data-storage.html">Data &amp; cache</a></li><li><a title="Realtime updates" href="./tea-architecture-realtime-updates.html">Realtime updates</a></li><li><a title="Order lifecycle" href="./tea-architecture-order-lifecycle.html">Order lifecycle</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./tea-benchmarks.html">Benchmarks</a></div></li><li><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./tea-bq.html" aria-current="page">BQ</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">05</span><a title="Tech Stack" href="./tea-tech-stack.html">Tech Stack</a></div></div><ul class="topic-list"><li><a title="Language / runtime" href="./tea-tech-language.html">Language / runtime</a></li><li><a title="Monorepo" href="./tea-tech-monorepo.html">Monorepo</a></li><li><a title="Backend" href="./tea-tech-backend.html">Backend</a></li><li><a title="Frontend" href="./tea-tech-frontend.html">Frontend</a></li><li><a title="Data" href="./tea-tech-data.html">Data</a></li></ul></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="AWS" href="./tea-aws.html">AWS</a></div></div><ul class="topic-list aws-topics"><li><div class="topic-row"><a title="CloudFront + S3" href="./tea-aws-cloudfront-s3.html">CloudFront + S3</a><div class="concepts"><ul><li><a title="CloudFront" href="./tea-aws-cloudfront.html">CloudFront</a></li><li><a title="S3" href="./tea-aws-s3.html">S3</a></li></ul></div></div></li><li><a title="API Gateway REST API" href="./tea-aws-rest-api.html">API Gateway REST API</a></li><li><a title="API Gateway WebSocket + DynamoDB" href="./tea-aws-websocket-dynamodb.html">API Gateway WebSocket + DynamoDB</a></li></ul></div></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1">
+  <section class="chapter" id="tea-bq">
+    <p class="breadcrumb">Tea Ordering System<span>/</span>BQ</p>
+    <h1>BQ</h1>
+    <h2>1. What does the pickup QR code do?</h2>
+    <p>It gives staff a way to verify pickup. When an order is ready, the backend generates a signed QR token and a four-digit pickup code. Staff submit the token, and the backend checks their permissions, verifies the signature, and marks the order as picked up. Reusing the same token is rejected because the order is already completed. Right now, the UI supports pasting the token or typing the pickup code; camera scanning isn't integrated yet.</p>
+
+    <h2>2. Why switch from polling to WebSocket?</h2>
+    <p>The original page checked for updates every five seconds, so customers could see an outdated status until the next check. It also kept making requests when nothing had changed. I added WebSocket notifications so the page can fetch the latest order when a change happens. I kept polling as a fallback: every five seconds when disconnected, and every minute while connected to catch missed notifications. This improved the update flow; I wouldn't describe it as fixing a production outage.</p>
+
+    <h2>3. How does the Lambda + DynamoDB backend handle order states?</h2>
+    <p>The order moves through created, paid, preparing, ready, and picked up. Created means unpaid; paid means waiting for preparation; ready means it can be collected. Orders can also be cancelled before preparation starts. Lambda handles the request and permissions, and a shared state machine checks whether the transition is allowed. The DynamoDB implementation uses a transaction that checks the previous state and updates the order and its list records together. If two requests compete, only one succeeds. The current payment endpoint is a mock, so it doesn't verify a real payment.</p>
+
+    <h2>4. What attack paths did the Supertest tests cover?</h2>
+    <p>I used Supertest to check API permissions and business rules. The tests cover customers trying to access someone else's order or QR code, customers calling staff-only endpoints, and clients sending fake prices or invalid options. They also check illegal state changes, tampered QR tokens, another order's pickup code, repeated payments, and replayed pickup requests. The realtime API tests also check unauthorized subscriptions. These are targeted integration tests, rather than a full penetration test.</p>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+</body>
+</html>

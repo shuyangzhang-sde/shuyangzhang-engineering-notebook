@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PostgreSQL 查询处理流程、执行策略、成本与 EXPLAIN。">
+<title>Database — Query Planner</title>
+<link rel="stylesheet" href="./book.css?v=database-1">
+<link rel="stylesheet" href="./database.css?v=15">
+<link rel="stylesheet" href="./database-query-planner.css?v=2">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Database</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./database.html">Database</a>
+    <nav id="contents" aria-label="Database notes">
+      <ol class="chapter-list">
+<li class="database-group-label">Database Management Systems</li>
+<li class="database-topic-label"><a href="./database.html">PostgreSQL &amp; SQL</a></li>
+
+        <li class="database-topic-page"><a href="./database.html">SQL、PostgreSQL 与 Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#relationship">1. 三者之间的关系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-level">2. PostgreSQL 和 MySQL 才是同一个层级</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-differences">3. PostgreSQL 和 MySQL 的区别</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#why-planner">4. 为什么需要 Query Planner?</a></li>
+        <li class="database-topic-page"><a href="./database-query-planner.html" aria-current="page">Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#query-processing">1. PostgreSQL 查询处理流程</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#execution-strategies">2. Query Planner 有哪些执行策略?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-choice">3. Query Planner 如何做出选择?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#explain-plan">4. 如何知道 PostgreSQL 最终选择了什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-types">5. 如果你问的确实是 Planner 的类型</a></li>
+        <li class="database-topic-page"><a href="./database-btree.html">B-tree</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-shape">1. B-tree 长什么样?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-binary">2. 为什么不用 Binary Search Tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-postgresql">3. PostgreSQL 怎么使用 B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-sql">4. B-tree 可以优化哪些 SQL?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-interview">5. 面试中怎么解释?</a></li>
+<li class="database-topic-page"><a href="./database-brin.html">BRIN Index</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-working">1. BRIN Index 是怎么工作的?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-query">2. 查询的时候发生了什么?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-btree">3. BRIN 和 B-tree 的区别</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-project">4. 为什么你的项目使用 BRIN?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-interview">5. 面试中怎么解释?</a></li>
+        <li class="database-topic-page"><a href="./database-composite.html">Composite B-tree Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-basics">1. Single-column Index vs. Composite Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-project">2. 为什么你的项目需要 Composite Index?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-column-order">3. 为什么 Column 的顺序很重要?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-and-brin">4. 为什么已经有 BRIN，还需要 Composite B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-interview">5. 面试英文回答</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-memory">6. 你可以这样记忆</a></li>
+        <li class="database-group-label">Database Performance Optimization</li>
+<li class="database-topic-label"><a href="./database-performance.html">Rollup &amp; Pre-aggregation</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-what">1. Rollup 是什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-systems">2. 哪些数据库支持 Rollup?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-sql">3. 注意：Rollup Table 和 SQL ROLLUP 不一样</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-project">4. 你的 Real-Time Analytics Project 用的是哪一种?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-knowledge">5. 它的知识体系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-read-write">6. 它背后还有一个更通用的设计思想</a></li>
+      </ol>
+    </nav>
+    <a class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1"><section class="chapter database-notes planner-article">
+<p class="breadcrumb"><a href="./index.html">All projects</a><span>/</span><a href="./database.html">Database</a><span>/</span><span>Database Management Systems</span><span>/</span><span>PostgreSQL &amp; SQL</span></p>
+<h1>Query Planner</h1>
+<p>PostgreSQL 内部有一个 <strong>Query Planner（查询规划器）</strong>，也叫 Query Optimizer（查询优化器）。</p>
+<p>严格来说，PostgreSQL 并不是有很多独立的 Planner，而是有一个查询规划系统，它会考虑多种 <strong>Execution Plans（执行计划）</strong>，估算它们的执行成本，然后选择预计成本最低的方案。</p>
+<p>例如，你执行：</p>
+<div class="database-code"><div class="database-code-label">SQL</div><pre><code><span class="sql-keyword">SELECT</span> <span class="sql-operator">*</span> <span class="sql-keyword">FROM</span> <span class="sql-identifier">orders</span> <span class="sql-keyword">WHERE</span> <span class="sql-identifier">user_id</span> <span class="sql-operator">=</span> <span class="sql-number">123</span>;</code></pre></div>
+<p>Query Planner 就需要决定：</p>
+<ul><li>是直接扫描整张表，还是使用 B-tree Index?</li><li>如果涉及多张表，应该如何 JOIN?</li><li>如果涉及聚合，应该如何计算?</li><li>是否需要并行执行?</li></ul>
+
+<section id="query-processing" data-database-chapter="query-processing">
+<h2>1. PostgreSQL 查询处理流程</h2>
+<figure class="planner-flow" aria-label="PostgreSQL 查询处理流程">
+  <div class="planner-end" id="query-processing-processing-1" data-subnav="SQL Query"><strong>SQL Query</strong><span>用户提交 SQL</span></div>
+  <div class="planner-arrow" aria-hidden="true">↓</div>
+  <div class="planner-node" id="query-processing-processing-2" data-subnav="Parser（解析器）"><strong>Parser（解析器）</strong><span>解析 SQL 语法</span></div>
+  <div class="planner-arrow" aria-hidden="true">↓</div>
+  <div class="planner-node" id="query-processing-processing-3" data-subnav="Rewriter（重写器）"><strong>Rewriter（重写器）</strong><span>根据规则重写查询</span></div>
+  <div class="planner-arrow" aria-hidden="true">↓</div>
+  <div class="planner-node planner-highlight" id="query-processing-processing-4" data-subnav="Query Planner / Optimizer"><strong>Query Planner / Optimizer</strong><span>生成候选方案、估算成本、选择执行计划</span></div>
+  <div class="planner-arrow" aria-hidden="true">↓</div>
+  <div class="planner-node" id="query-processing-processing-5" data-subnav="Executor（执行器）"><strong>Executor（执行器）</strong><span>按照执行计划操作数据库</span></div>
+  <div class="planner-arrow" aria-hidden="true">↓</div>
+  <div class="planner-end" id="query-processing-processing-6" data-subnav="Query Result"><strong>Query Result</strong></div>
+</figure>
+
+
+</section>
+<section id="execution-strategies" data-database-chapter="execution-strategies">
+<h2>2. Query Planner 有哪些执行策略?</h2>
+<p>可以先分成以下几大类。这些是常见的执行计划节点，并非独立的 Planner。</p>
+<h3 id="execution-strategies-scan-strategy">① Scan Strategy（如何读取数据）</h3>
+<table class="database-table"><thead><tr><th scope="col">执行策略</th><th scope="col">原理</th></tr></thead><tbody>
+<tr><td>Sequential Scan</td><td>顺序扫描整张表</td></tr>
+<tr><td>Index Scan</td><td>通过索引定位数据，再读取表中的记录</td></tr>
+<tr><td>Index Only Scan</td><td>尽可能直接从索引获取数据</td></tr>
+<tr><td>Bitmap Heap Scan</td><td>通过位图记录匹配位置，再集中读取数据页</td></tr>
+</tbody></table>
+<p>例如你刚才学习的 B-tree Index，就与这一部分直接相关。</p>
+<figure class="scan-comparison" aria-label="Sequential Scan vs. Index Scan">
+  <figcaption>Sequential Scan vs. Index Scan</figcaption>
+  <div class="scan-columns">
+    <div class="scan-lane"><strong>Sequential Scan</strong><ol class="scan-rows"><li>101</li><li>108</li><li>112</li><li class="scan-match">123</li><li>145</li><li>156</li><li>190</li></ol><span>逐行检查</span></div>
+    <div class="scan-lane"><strong>Index Scan</strong><div class="index-route"><div class="btree-route"><span>B-tree</span><div aria-hidden="true"></div></div><ol class="scan-rows index-rows"><li>101</li><li>108</li><li>112</li><li class="scan-match">123</li><li>145</li><li>156</li><li>190</li></ol></div><span>通过索引定位</span></div>
+  </div>
+</figure>
+
+<h3 id="execution-strategies-join-strategy">② Join Strategy（如何连接多张表）</h3>
+<table class="database-table"><thead><tr><th scope="col">执行策略</th><th scope="col">原理</th></tr></thead><tbody>
+<tr><td>Nested Loop Join</td><td>嵌套循环匹配</td></tr>
+<tr><td>Hash Join</td><td>构建 Hash Table 进行匹配</td></tr>
+<tr><td>Merge Join</td><td>利用有序数据进行合并匹配，类似双指针</td></tr>
+</tbody></table>
+<div class="database-code"><div class="database-code-label">SQL</div><pre><code><span class="sql-keyword">SELECT</span> <span class="sql-operator">*</span>
+<span class="sql-keyword">FROM</span> <span class="sql-identifier">users</span>
+<span class="sql-keyword">JOIN</span> <span class="sql-identifier">orders</span> <span class="sql-keyword">ON</span> <span class="sql-identifier">users</span>.<span class="sql-identifier">id</span> <span class="sql-operator">=</span> <span class="sql-identifier">orders</span>.<span class="sql-identifier">user_id</span>;</code></pre></div>
+<p>Query Planner 会根据表的大小、索引、数据分布等因素选择 JOIN 算法以及 JOIN 顺序。</p>
+
+<h3 id="execution-strategies-aggregation-strategy">③ Aggregation Strategy（如何聚合数据）</h3>
+<table class="database-table"><thead><tr><th scope="col">执行策略</th><th scope="col">原理</th></tr></thead><tbody>
+<tr><td>Aggregate</td><td>对整体数据进行聚合</td></tr>
+<tr><td>HashAggregate</td><td>使用 Hash Table 分组聚合</td></tr>
+<tr><td>GroupAggregate</td><td>根据有序数据分组聚合</td></tr>
+</tbody></table>
+<p>例如：</p>
+<div class="database-code"><div class="database-code-label">SQL</div><pre><code><span class="sql-keyword">SELECT</span> <span class="sql-identifier">user_id</span>, <span class="sql-function">SUM</span>(<span class="sql-identifier">amount</span>)
+<span class="sql-keyword">FROM</span> <span class="sql-identifier">orders</span>
+<span class="sql-keyword">GROUP</span> <span class="sql-keyword">BY</span> <span class="sql-identifier">user_id</span>;</code></pre></div>
+<p>Planner 需要决定是用 Hash Table 进行分组，还是利用有序的数据进行分组。</p>
+
+<h3 id="execution-strategies-other-strategies">④ 其他执行策略</h3>
+<table class="database-table"><thead><tr><th scope="col">执行策略</th><th scope="col">作用</th></tr></thead><tbody>
+<tr><td>Sort</td><td>对数据排序</td></tr>
+<tr><td>Incremental Sort</td><td>利用已经部分排序的数据</td></tr>
+<tr><td>Gather / Gather Merge</td><td>汇集并行 Worker 的结果</td></tr>
+<tr><td>Materialize</td><td>保存中间查询结果以便重复读取</td></tr>
+<tr><td>Memoize</td><td>缓存子计划的查询结果</td></tr>
+</tbody></table>
+<p>这些节点可以组合成一棵完整的执行计划树。 <span class="source-chip">PostgreSQL +1</span></p>
+
+
+</section>
+<section id="planner-choice" data-database-chapter="planner-choice">
+<h2>3. Query Planner 如何做出选择?</h2>
+<p>PostgreSQL 使用的是 <strong>Cost-Based Optimizer（基于成本的优化器，CBO）</strong>。</p>
+<p>假设 orders 表有 100 万条数据：</p>
+<section class="planner-demo" id="planner-choice-ratio-1" data-subnav="匹配的数据比例 0.01%" aria-label="匹配的数据比例 0.01%">
+  <div class="demo-counts"><div><span>表中总记录数</span><strong>1,000,000</strong></div><div><span>匹配记录数</span><strong>100</strong></div></div>
+  <div class="demo-ratio-label"><strong>匹配的数据比例</strong><span>0.01%</span></div>
+  <div class="demo-track" role="progressbar" aria-label="匹配的数据比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0.01"><span style="width:0.01%"></span></div>
+  <div class="demo-result"><p class="demo-label">可能选择的执行策略</p><h3>Index Scan</h3><p>匹配的数据很少，使用索引定位通常更高效。</p></div>
+</section>
+<section class="planner-demo" id="planner-choice-ratio-2" data-subnav="匹配的数据比例 5%" aria-label="匹配的数据比例 5%">
+  <div class="demo-counts"><div><span>表中总记录数</span><strong>1,000,000</strong></div><div><span>匹配记录数</span><strong>50,000</strong></div></div>
+  <div class="demo-ratio-label"><strong>匹配的数据比例</strong><span>5%</span></div>
+  <div class="demo-track" role="progressbar" aria-label="匹配的数据比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><span style="width:5%"></span></div>
+  <div class="demo-result"><p class="demo-label">可能选择的执行策略</p><h3>Bitmap Heap Scan</h3><p>匹配的数据有所增加，通过位图集中读取数据页可能更高效。</p></div>
+</section>
+<section class="planner-demo" id="planner-choice-ratio-3" data-subnav="匹配的数据比例 80%" aria-label="匹配的数据比例 80%">
+  <div class="demo-counts"><div><span>表中总记录数</span><strong>1,000,000</strong></div><div><span>匹配记录数</span><strong>800,000</strong></div></div>
+  <div class="demo-ratio-label"><strong>匹配的数据比例</strong><span>80%</span></div>
+  <div class="demo-track" role="progressbar" aria-label="匹配的数据比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><span style="width:80%"></span></div>
+  <div class="demo-result"><p class="demo-label">可能选择的执行策略</p><h3>Sequential Scan</h3><p>大部分数据都需要读取，直接顺序扫描可能比反复访问索引和数据页更高效。</p></div>
+</section>
+<p>Planner 主要考虑 CPU 成本、磁盘 I/O、数据量、数据分布、索引以及预计匹配的行数等因素。</p>
+<p><strong>所以即使你创建了 B-tree Index，PostgreSQL 也不一定会使用它。</strong></p>
+
+
+</section>
+<section id="explain-plan" data-database-chapter="explain-plan">
+<h2>4. 如何知道 PostgreSQL 最终选择了什么?</h2>
+<p>使用 <code>EXPLAIN</code>：</p>
+<div class="database-code" id="explain-plan-explain-1" data-subnav="EXPLAIN"><div class="database-code-label">SQL</div><pre><code><span class="sql-keyword">EXPLAIN</span>
+<span class="sql-keyword">SELECT</span> <span class="sql-operator">*</span> <span class="sql-keyword">FROM</span> <span class="sql-identifier">orders</span>
+<span class="sql-keyword">WHERE</span> <span class="sql-identifier">user_id</span> <span class="sql-operator">=</span> <span class="sql-number">123</span>;</code></pre></div>
+<p>可能得到：</p>
+<div class="database-code" id="explain-plan-explain-2" data-subnav="Index Scan using idx_orders_user_id on orders"><div class="database-code-label">Plain text</div><pre><code>Index Scan using idx_orders_user_id on orders
+  Index Cond: (user_id = 123)</code></pre></div>
+<p>也可以使用：</p>
+<div class="database-code" id="explain-plan-explain-3" data-subnav="EXPLAIN ANALYZE"><div class="database-code-label">SQL</div><pre><code><span class="sql-keyword">EXPLAIN</span> <span class="sql-keyword">ANALYZE</span>
+<span class="sql-keyword">SELECT</span> <span class="sql-operator">*</span> <span class="sql-keyword">FROM</span> <span class="sql-identifier">orders</span>
+<span class="sql-keyword">WHERE</span> <span class="sql-identifier">user_id</span> <span class="sql-operator">=</span> <span class="sql-number">123</span>;</code></pre></div>
+<table class="database-table"><thead><tr><th scope="col">命令</th><th scope="col">作用</th></tr></thead><tbody>
+<tr><td><code>EXPLAIN</code></td><td>查看预计执行计划和成本</td></tr>
+<tr><td><code>EXPLAIN ANALYZE</code></td><td>实际执行查询，查看执行时间、行数等信息</td></tr>
+</tbody></table>
+<p><span class="source-chip">PostgreSQL +1</span></p>
+
+
+</section>
+<section id="planner-types" data-database-chapter="planner-types">
+<h2>5. 如果你问的确实是 Planner 的类型</h2>
+<p>PostgreSQL 在 JOIN 顺序搜索方面，主要有两种规划方式：</p>
+<ul><li id="planner-types-optimizer-1" data-subnav="Standard Query Optimizer"><strong>Standard Query Optimizer</strong>：常规规划器，系统性地搜索候选 JOIN 顺序。</li><li id="planner-types-optimizer-2" data-subnav="GEQO（Genetic Query Optimizer）"><strong>GEQO（Genetic Query Optimizer）</strong>：遗传查询优化器，当涉及大量表时，通过启发式搜索减少规划时间，默认阈值为 12 个 FROM items。 <span class="source-chip">PostgreSQL +1</span></li></ul>
+<p>不过对于 SWE 后端面试，目前更建议你优先掌握这几个概念：</p>
+<p><strong>B-tree Index → Index Scan → Sequential Scan → Cost-Based Optimizer → EXPLAIN ANALYZE</strong></p>
+<p>理解这一条逻辑链，你就能够解释为什么创建索引可以优化 SQL，以及为什么有时候创建了索引，数据库却没有使用它。</p>
+
+</section>
+</section></main>
+<footer><a href="./database.html">Database</a></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+<script src="./database-secondary-nav.js?v=5"></script>
+</body></html>

@@ -1,0 +1,103 @@
+.database-notes h1{font-size:clamp(26px,3.5vw,32px)}
+.database-definitions{padding-left:24px;margin:20px 0 36px}
+.database-definitions li{margin:10px 0}
+.database-notes h2{margin:36px 0 22px;scroll-margin-top:88px}
+.database-diagram{margin:0;padding:26px 18px 18px;background:transparent;border:1px solid var(--rule);border-radius:20px;text-align:center}
+.database-sql{display:grid;justify-items:center;gap:10px;padding:6px 0 12px}
+.database-sql strong,.database-step strong,.database-resource strong{font-size:19px}
+.database-sql code{max-width:100%;padding:3px 7px;border-radius:5px;background:#f2f2f2;font-size:clamp(12px,2vw,17px);overflow-wrap:anywhere;white-space:normal}
+.database-arrow{font-size:24px;line-height:1;padding:16px 0;color:#676767}
+.database-system{padding:18px 16px 26px;border:1px solid #6495ed;border-radius:16px}
+.database-system h3{margin:0 0 18px;color:#5b8fdc;font-size:clamp(19px,2.6vw,23px)}
+.database-step{display:grid;gap:5px;padding:13px 12px;border:1px solid #e0e0e0;border-radius:11px}
+.database-step span,.database-resource span{color:#666}
+.database-parser{background:#f3f3f3}
+.database-planner{background:#e8effd;border-color:#e8effd}
+.database-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-top:12px}
+.database-resource{display:grid;justify-items:center;gap:7px}
+.database-resource svg{width:30px;height:30px;margin:7px 0 10px}
+@media(max-width:530px){.database-diagram{padding:18px 10px 10px}.database-system{padding:16px 10px 20px}.database-sql strong,.database-step strong,.database-resource strong{font-size:16px}.database-resource span{font-size:14px}}
+
+.database-table-wrap{width:100%;overflow-x:auto;margin:24px 0; border-radius:4px}
+.database-table{width:100%;border-collapse:collapse;text-align:left;font-size:16px;line-height:1.7}
+.database-table th,.database-table td{padding:12px 16px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.database-table thead th{font-weight:600}
+.database-table tbody th{font-weight:400}
+.database-table tr:last-child td,.database-table tr:last-child th{border-bottom:0}
+.database-table th:first-child,.database-table td:first-child{width:36%}
+.database-comparison{table-layout:fixed}
+.database-comparison td{overflow-wrap:anywhere}
+.database-comparison th:first-child{width:22%}
+.database-code{margin:32px 0 40px;padding:18px 22px;background:#ededed;border:1px solid #e1e1e1;border-radius:18px}
+.database-code-label{font-size:16px;font-weight:500;margin-bottom:16px}
+.database-code pre{margin:0;padding:0;background:transparent;overflow-x:auto;font:16px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+.database-code .sql-keyword{color:#b73472}
+.database-code .sql-identifier{color:#6634bd}
+.database-code .sql-number{color:#b0440a}
+
+/* SQL enters the database from the left. */
+.database-diagram{display:grid;grid-template-columns:minmax(0,.85fr) 24px minmax(0,1.5fr);align-items:center;gap:8px;padding:22px 14px}
+.database-sql{min-width:0;align-content:center;padding:12px 0}
+.database-sql code{text-align:left;font-size:14px;line-height:1.8;padding:10px;overflow-wrap:anywhere}
+.database-input-arrow{padding:0}
+.database-system{min-width:0;padding:18px 12px 22px}
+.database-system h3{font-size:19px}
+.database-resources{gap:8px}
+.database-resource strong{font-size:16px}
+.database-resource span{font-size:14px}
+@media(max-width:530px){.database-diagram{grid-template-columns:minmax(0,.85fr) 18px minmax(0,1.5fr);gap:5px;padding:18px 8px}.database-system{padding:14px 8px 18px}.database-system h3{font-size:16px}.database-sql strong{font-size:16px}.database-sql code{font-size:13px;padding:7px}.database-resources{grid-template-columns:1fr;gap:18px}}
+
+.personal-notes{margin:28px 0 32px;padding:0;border:0;background:transparent}
+.personal-notes-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:14px}
+.personal-notes-header strong{font-size:16px}
+#notes-status{font-size:13px;color:#777}
+#note-blocks{display:grid;gap:12px}
+.personal-note{padding:18px;background:#f5f5f5;border:1px solid #e5e5e5;border-radius:12px}
+.personal-note label{display:block;font-size:13px;color:#777;margin-bottom:12px}
+.personal-note textarea{display:block;width:100%;min-height:0;resize:none;overflow:hidden;border:0;border-radius:4px;background:transparent;color:var(--ink);font-family:inherit;font-size:16px;line-height:1.8;padding:0;box-sizing:border-box}
+.personal-note textarea::placeholder{color:#999}
+.personal-notes .add-note{display:inline-flex;align-items:center;margin-top:14px;padding:6px 0;border:0;border-radius:4px;background:transparent;color:#777;font-size:14px;cursor:pointer}
+.personal-notes .add-note:hover{background:transparent;color:#171717;text-decoration:underline;text-underline-offset:4px}
+
+/* Focus belongs to the note card, keeping a single visible boundary. */
+.personal-note textarea:focus,.personal-note textarea:focus-visible{outline:none;box-shadow:none;border:0}
+.personal-note:focus-within{border-color:#888}
+
+.bar .chapter-list>.database-nav-subitem{margin-left:16px}
+
+/* Notes sit in the right margin; the article keeps the standard reading geometry. */
+body.has-side-notes main{display:block;position:relative;width:min(var(--reading-width),calc(100% - var(--side) - 64px));margin-left:max(calc(var(--side) + 32px),calc((100% + var(--side) - var(--reading-width))/2))}
+.has-side-notes main>.personal-notes{position:fixed;top:94px;left:calc((100% + var(--side) + var(--reading-width))/2 + 32px);width:min(360px,calc((100% - var(--side) - var(--reading-width))/2 - 56px));margin:0;min-width:0;max-height:calc(100dvh - 118px);overflow-y:auto;padding:0 4px 8px}
+.has-side-notes .personal-notes-header{align-items:start;flex-direction:column;gap:4px;margin-bottom:18px}
+.has-side-notes .personal-note{padding:16px}
+@media(max-width:1450px){.has-side-notes main>.personal-notes{position:static;width:100%;max-height:none;padding:0;margin:40px 0 0}.has-side-notes .personal-notes-header{flex-direction:row;align-items:baseline}}
+@media(max-width:760px){body.has-side-notes main{width:calc(100% - 32px);margin-left:16px}}
+
+/* Database chapter sections share the analysis-style secondary navigation. */
+body.has-database-subnav main{display:block;width:min(768px,calc(100% - var(--side) - 544px));margin-left:calc(var(--side) + 504px)}
+.database-secondary-nav{position:fixed;left:var(--db-nav-left);top:var(--db-nav-top);z-index:8;width:max-content;max-height:calc(100dvh - 24px);overflow-y:auto;background:transparent;padding:0}
+.database-secondary-nav nav{display:block;order:initial;margin:0;width:max-content}
+.database-secondary-nav ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.database-secondary-nav a{display:block;white-space:nowrap;text-decoration:none;font-size:14px;line-height:1.6;padding:8px 10px;color:#555;border-radius:8px}
+.database-secondary-nav a:hover,.database-secondary-nav a[aria-current]{background:#ededed;color:#171717}
+@media(max-width:1400px){body.has-database-subnav main{width:min(768px,calc(100% - var(--side) - 64px));margin-left:calc(var(--side) + 40px)}.database-secondary-nav{display:none}}
+@media(max-width:760px){body.has-database-subnav main{width:calc(100% - 32px);margin-left:16px}.database-secondary-nav{position:relative;left:auto;top:auto;padding:16px;max-width:100%;overflow-x:auto}}
+@media print{.database-secondary-nav{display:none}}
+
+[data-database-chapter]{scroll-margin-top:88px}
+
+/* SQL syntax colors shared by Database code examples. */
+.database-code .sql-keyword{color:#9b287b}
+.database-code .sql-identifier{color:#245ba8}
+.database-code .sql-function{color:#7950a3}
+.database-code .sql-number{color:#b44b0b}
+.database-code .sql-string{color:#237446}
+.database-code .sql-operator{color:#9b287b}
+.database-code .sql-comment{color:#626b73;font-style:italic}
+
+/* Database has two knowledge groups; topic pages retain their own chapter links. */
+.bar .chapter-list>.database-group-label{margin:22px 10px 8px;font-size:13px;font-weight:650;color:#777;white-space:nowrap;letter-spacing:.01em}
+.bar .chapter-list>.database-group-label:first-child{margin-top:4px}
+.bar .chapter-list>.database-topic-label{margin-left:0;font-weight:600}
+.bar .chapter-list>.database-topic-page{margin-left:14px}
+.bar .chapter-list>.database-topic-chapter{margin-left:30px}

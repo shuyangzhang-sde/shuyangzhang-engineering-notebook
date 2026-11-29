@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods? — interview answer, follow-up questions, and source code.">
+<title>2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods? — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+
+<style>
+.bq-notes h2{margin:64px 0 24px;font-size:28px;line-height:1.5;scroll-margin-top:88px}
+.bq-notes h3{margin-top:30px}.bq-notes pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bq-notes pre code{overflow-wrap:anywhere}
+.bq-notes table{min-width:0;width:100%;table-layout:auto}.bq-notes th,.bq-notes td{overflow-wrap:anywhere;vertical-align:top}
+.bq-jump{display:flex;flex-wrap:wrap;gap:12px 24px;margin:28px 0}.bq-pipeline{border-left:3px solid var(--blue);padding:0 0 0 20px;margin:28px 0}.bq-pipeline figcaption{font-weight:600}
+@media(max-width:600px){.bq-notes h2{font-size:23px}.bq-notes pre{font-size:14px;padding:14px}.bq-notes table{font-size:14px}}
+</style>
+<link rel="stylesheet" href="./bq-redis.css?v=4">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html" aria-current="page">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+
+<main id="reading" tabindex="-1" class="analytics"><section class="chapter" aria-labelledby="bq-heading"><p class="breadcrumb">Real-Time Analytics<span>/</span><a href="./analytics-bq.html">BQ</a><span>/</span>Question 2</p><h1 id="bq-heading">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</h1><article class="pubsub-notes bq-notes" lang="en"><h3>Other ways an interviewer might ask</h3>
+<ul>
+<li>How did an event received by one pod reach users connected to another pod?</li>
+<li>How did you broadcast updates across multiple backend instances?</li>
+<li>What role did Redis play between event ingestion and the WebSocket clients?</li>
+<li>How did each worker know which connected clients should get an update?</li>
+<li>Why did you choose Redis pub/sub for this, and where would Kafka fit?</li>
+</ul>
+<h3>How I’d answer</h3>
+<blockquote>
+<p>Just to clarify, this version uses HTTP ingestion and Redis pub/sub; I didn’t use Kafka. An event batch can arrive at any backend pod. That pod saves the events and updates the minute totals in PostgreSQL, then publishes the batch to a shared Redis channel.</p>
+<p>Every backend worker subscribes to that channel. Each worker also keeps track of the WebSocket connections it owns. When a message comes in, it sends the relevant events to those local connections. So if an event arrives at pod A, someone connected to pod B still gets the update.</p>
+<p>I also filter by source. If you’re looking at Wikipedia, you don’t need website events. And I group arrivals over a 10-millisecond window so I can send fewer frames and serialize each source’s batch once.</p>
+</blockquote>
+<section class="redis-walkthrough" aria-labelledby="redis-part-heading" lang="zh-CN">
+<h4 id="redis-part-heading">Redis Pub/Sub 如何跨 Pod 传递 WebSocket 消息？</h4>
+<p>The problem is simple: <strong>the worker receiving an event may be different from the worker holding the user’s WebSocket connection.</strong> Redis connects those workers so the update can reach users across the backend instances.</p>
+
+<section class="worker-ownership-notes" aria-labelledby="worker-ownership-heading" lang="zh-CN">
+<p>这句话的核心是：<strong>接收 Event 和维护用户的 WebSocket Connection，是两个独立的任务，不一定由同一个 Worker 完成。</strong></p>
+<h6 id="worker-ownership-heading">1. 为什么可能是不同的 Worker？</h6>
+<p>Backend 可以有多个 Pod，每个 Pod 又有自己的 Worker。假设现在发生了两件事：</p>
+<p><strong>第一件事：用户打开 Dashboard。</strong>浏览器发起 WebSocket 连接，请求经过路由后，由 Pod B 的 Worker 2 接受并维护。</p>
+<p><strong>第二件事：Wikipedia 产生新 Event。</strong>Producer 通过独立的 HTTP 请求发送事件，这次请求可能由 Pod A 的 Worker 1 处理。</p>
+<figure class="redis-figure">
+<svg class="redis-source-diagram" viewBox="0 0 640 460" role="img" aria-labelledby="ownership-title ownership-desc">
+<title id="ownership-title">事件和浏览器连接可能在不同的 Worker 手中</title><desc id="ownership-desc">Wikipedia producer 的 HTTP 请求到达 Pod A 的 Worker 1，而浏览器的 WebSocket 由 Pod B 的 Worker 2 持有。</desc>
+<g fill="none" stroke-width="2"><path d="M320 88V118H165V172" stroke="#c77916"/><path d="M475 310V366" stroke="#21864b"/></g>
+<rect class="source-worker" x="170" y="20" width="300" height="68" rx="12"/><text class="source-heading" x="320" y="61">Wikipedia Producer</text>
+<text class="source-detail" x="240" y="148">HTTP Event</text>
+<rect class="source-skip" x="20" y="172" width="290" height="154" rx="12"/><rect class="source-skip" x="330" y="172" width="290" height="154" rx="12"/>
+<text class="source-heading" x="165" y="204">Pod A</text><text class="source-heading" x="475" y="204">Pod B</text>
+<rect class="source-worker" x="40" y="224" width="250" height="86" rx="10"/><rect class="source-worker" x="350" y="224" width="250" height="86" rx="10"/>
+<text class="source-client" x="165" y="256">Worker 1</text><text x="165" y="287">Has the event</text><text class="source-client" x="475" y="256">Worker 2</text><text x="475" y="287">Has the connection</text>
+<text class="source-detail" x="409" y="353">WebSocket</text><rect class="source-send" x="350" y="366" width="250" height="66" rx="12"/><text x="475" y="406">User’s Browser</text>
+</svg><figcaption>Worker 1 收到了新数据，但用户的 WebSocket 连接在 Worker 2 手中。</figcaption></figure>
+<ul><li>Worker 1 有数据，却没有这个用户的连接。</li><li>Worker 2 有这个用户的连接，却还没有收到新数据。</li></ul>
+<p><strong>两个 Worker 是独立的进程，不共享本地内存，也不能通过本地连接列表直接操作对方管理的 WebSocket。</strong>即使它们在同一个 Pod 中，这个问题也可能出现。</p>
+<h6>2. Redis 如何解决这个问题？</h6>
+<div class="worker-bridge" data-worker-bridge>
+<div class="redis-demo-header"><strong>Redis Pub/Sub</strong><div class="bridge-controls"><button type="button" data-bridge-mode="without" aria-pressed="false">未使用 Redis</button><button type="button" data-bridge-mode="with" aria-pressed="true">使用 Redis</button></div></div>
+<svg class="redis-source-diagram" viewBox="0 0 640 460" role="img" aria-label="Redis 将事件从 Worker 1 传给持有浏览器连接的 Worker 2">
+<g class="bridge-path" fill="none" stroke="#21864b" stroke-width="3"><path d="M270 100H370"/><path d="M495 150V224"/></g>
+<path d="M495 310V365" fill="none" stroke="#21864b" stroke-width="3"/>
+<rect class="source-worker" x="20" y="50" width="250" height="100" rx="12"/><text class="source-client" x="145" y="90">Worker 1</text><text x="145" y="125">New event</text>
+<g class="bridge-channel"><rect class="source-send" x="370" y="50" width="250" height="100" rx="12"/><text class="source-client" x="495" y="90">Redis Pub/Sub</text><text x="495" y="125">Broadcast</text></g>
+<text class="source-detail bridge-path" x="320" y="83">Publish</text><text class="source-detail bridge-path" x="431" y="195">Receive</text>
+<rect class="source-worker" x="370" y="224" width="250" height="86" rx="12"/><text class="source-client" x="495" y="256">Worker 2</text><text data-bridge-worker x="495" y="287">Event received</text>
+<text class="source-detail" x="431" y="344">WebSocket</text><rect class="source-send" x="370" y="365" width="250" height="76" rx="12"/><text x="495" y="396">Browser</text><text class="source-detail" data-bridge-browser x="495" y="424">Dashboard updated</text>
+</svg><p data-bridge-caption aria-live="polite">Worker 1 发布到 Redis，Worker 2 通过已有订阅收到消息，再使用自己管理的 WebSocket 更新用户页面。</p></div>
+<p>Worker 1 在 PostgreSQL 提交后发布 Event 数据。Worker 2 收到 Redis 消息后，将相关事件放入本地客户端队列，再通过 WebSocket 发送。</p>
+<h6>3. 为什么 HTTP 和 WebSocket 会分配到不同的 Worker？</h6>
+<p>因为它们是由不同客户端发起的独立网络连接。路由层和进程接受连接的过程，不要求它们落到同一个 Worker。</p>
+<div class="analytics-table" role="region" aria-label="HTTP 和 WebSocket 的区别" tabindex="0"><table><thead><tr><th>比较项</th><th>HTTP Ingestion</th><th>WebSocket</th></tr></thead><tbody><tr><td>发起者</td><td>Event Producer</td><td>浏览器</td></tr><tr><td>目的</td><td>上传新 Event</td><td>接收实时更新</td></tr><tr><td>连接特点</td><td>一次请求与响应；底层连接可以复用</td><td>建立后长期保持连接</td></tr><tr><td>处理结果</td><td>可能由 Worker 1 处理</td><td>可能由 Worker 2 持有</td></tr></tbody></table></div>
+<h6>4. 回到面试回答</h6>
+<blockquote><p>The worker receiving an event may be different from the worker holding the user’s WebSocket connection.</p></blockquote>
+<p>接收新数据的 Worker，不一定是持有用户 WebSocket 连接的 Worker。</p>
+<blockquote><p>Redis connects those workers so the update can reach users across the backend instances.</p></blockquote>
+<p>Redis 作为 Worker 之间的消息传递桥梁，使不同 Backend 实例上的用户都能收到相关更新。</p>
+<p><strong>注意：Redis 传递的是 Event 数据，不是 WebSocket Connection 本身。</strong>用户原来的 WebSocket 始终由接受该连接的 Worker 管理。</p>
+</section>
+
+<p>当前项目通过 HTTP 接收事件批次，没有使用 Kafka。Wikipedia connector 读取上游 SSE，再将批次发送到 Backend。</p>
+<h5>1. 先理解整个系统架构</h5>
+<figure class="redis-figure"><svg class="redis-flow" viewBox="0 0 760 820" role="img" aria-labelledby="redis-overview-title redis-overview-desc">
+<title id="redis-overview-title">One event reaches browsers connected to three different pods</title>
+<desc id="redis-overview-desc">The producer sends an HTTP batch to pod A. PostgreSQL commits before the ingest worker publishes to Redis. Redis broadcasts to a subscriber in every worker across pods A, B, and C. Those workers send matching events to their own browser connections.</desc>
+<defs><marker id="redis-overview-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="context-stroke"/></marker></defs>
+<g class="redis-edges" fill="none" marker-end="url(#redis-overview-arrow)">
+<path data-stage="2" d="M380 96V164"/>
+<path data-stage="3" d="M380 240V276H150V310"/>
+<path data-stage="4" d="M150 394V430H525V394"/>
+<path data-stage="5" d="M525 430V470H130V520"/>
+<path data-stage="5" d="M380 470V520"/>
+<path data-stage="5" d="M525 470H630V520"/>
+<path data-stage="6" d="M130 650V716"/><path data-stage="6" d="M380 650V716"/><path data-stage="6" d="M630 650V716"/>
+</g>
+<g class="redis-node" data-stage="1"><rect x="220" y="20" width="320" height="76" rx="12"/><text x="380" y="51" class="redis-node-title">Event producer</text><text x="380" y="78">Wikipedia connector / website</text></g>
+<text class="redis-edge-label" x="430" y="137">HTTP batch</text>
+<g class="redis-node" data-stage="2"><rect x="220" y="164" width="320" height="76" rx="12"/><text x="380" y="195" class="redis-node-title">Pod A · ingest worker</text><text x="380" y="222">Validates the incoming events</text></g>
+<text class="redis-edge-label" x="215" y="266">1. Write and commit</text>
+<g class="redis-node" data-stage="3"><rect x="25" y="310" width="250" height="84" rx="12"/><text x="150" y="344" class="redis-node-title">PostgreSQL</text><text x="150" y="372">Raw events + minute rollups</text></g>
+<g class="redis-node" data-stage="4"><rect x="340" y="310" width="370" height="84" rx="12"/><text x="525" y="344" class="redis-node-title">Redis Pub/Sub</text><text x="525" y="372">analytics:events</text></g>
+<text class="redis-edge-label" x="337" y="420">2. After commit, update Redis and publish</text>
+<text class="redis-edge-label" x="380" y="500">3. A copy for every subscribed worker</text>
+<g class="redis-node" data-stage="5"><rect x="25" y="520" width="210" height="130" rx="12"/><text x="130" y="553" class="redis-node-title">Pod A</text><text x="130" y="585">Worker subscription</text><text x="130" y="613">Local client queues</text><rect x="275" y="520" width="210" height="130" rx="12"/><text x="380" y="553" class="redis-node-title">Pod B</text><text x="380" y="585">Worker subscription</text><text x="380" y="613">Local client queues</text><rect x="525" y="520" width="210" height="130" rx="12"/><text x="630" y="553" class="redis-node-title">Pod C</text><text x="630" y="585">Worker subscription</text><text x="630" y="613">Local client queues</text></g>
+<text class="redis-edge-label" x="380" y="686">4. WebSocket delivery</text>
+<g class="redis-node" data-stage="6"><rect x="25" y="716" width="210" height="65" rx="12"/><text x="130" y="755">Browsers on A</text><rect x="275" y="716" width="210" height="65" rx="12"/><text x="380" y="755">Browsers on B</text><rect x="525" y="716" width="210" height="65" rx="12"/><text x="630" y="755">Browsers on C</text></g>
+</svg><figcaption>HTTP 负责接收数据，PostgreSQL 负责持久化，Redis 负责跨实例广播，WebSocket 负责向浏览器推送。数据库提交成功后才执行 Redis 发布。</figcaption></figure>
+<p>一个 Pod 可以运行多个 Backend Worker。每个 Worker 是独立进程，有自己的 Redis Subscription、Hub 和 WebSocket Connections。图中按 Pod 分组，实际订阅发生在每个 Worker 中。</p>
+<h5>2. 为什么需要 Redis Pub/Sub？</h5>
+<p>假设 Kubernetes 中有三个 Backend Pod，用户都在看 Wikipedia 数据：</p>
+<div class="analytics-table" role="region" aria-label="连接分布示例" tabindex="0"><table><thead><tr><th>Pod</th><th>当前连接的用户</th></tr></thead><tbody><tr><td>Pod A</td><td>User 1、User 2</td></tr><tr><td>Pod B</td><td>User 3、User 4</td></tr><tr><td>Pod C</td><td>User 5、User 6</td></tr></tbody></table></div>
+<p>新 Event 通过 HTTP 到达 Pod A。没有共享广播通道时，接收事件的 Worker 只能直接向自己管理的连接发送消息，其他 Worker 不会因为 PostgreSQL 写入而自动得到通知。</p>
+<p>有了 Redis Pub/Sub，接收事件的 Worker 将批次发布到 Channel。所有订阅该 Channel 的 Worker 都收到副本，再推送给自己管理的相关客户端。</p>
+<h5>3. 模拟一下消息传递过程</h5>
+<p>使用按钮逐步查看事件从 Producer 到浏览器的过程。这是代码流程演示，不是实时连接 Redis 的监控面板。</p>
+<div class="redis-demo" data-redis-demo>
+<div class="redis-demo-header"><strong>Event 传递模拟</strong><span data-step-count>1 / 6</span></div>
+<svg class="redis-flow" viewBox="0 0 760 820" role="img" aria-labelledby="redis-demo-title redis-demo-desc">
+<title id="redis-demo-title">One event reaches browsers connected to three different pods</title>
+<desc id="redis-demo-desc">The producer sends an HTTP batch to pod A. PostgreSQL commits before the ingest worker publishes to Redis. Redis broadcasts to a subscriber in every worker across pods A, B, and C. Those workers send matching events to their own browser connections.</desc>
+<defs><marker id="redis-demo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="context-stroke"/></marker></defs>
+<g class="redis-edges" fill="none" marker-end="url(#redis-demo-arrow)">
+<path data-stage="2" d="M380 96V164"/>
+<path data-stage="3" d="M380 240V276H150V310"/>
+<path data-stage="4" d="M150 394V430H525V394"/>
+<path data-stage="5" d="M525 430V470H130V520"/>
+<path data-stage="5" d="M380 470V520"/>
+<path data-stage="5" d="M525 470H630V520"/>
+<path data-stage="6" d="M130 650V716"/><path data-stage="6" d="M380 650V716"/><path data-stage="6" d="M630 650V716"/>
+</g>
+<g class="redis-node" data-stage="1"><rect x="220" y="20" width="320" height="76" rx="12"/><text x="380" y="51" class="redis-node-title">Event producer</text><text x="380" y="78">Wikipedia connector / website</text></g>
+<text class="redis-edge-label" x="430" y="137">HTTP batch</text>
+<g class="redis-node" data-stage="2"><rect x="220" y="164" width="320" height="76" rx="12"/><text x="380" y="195" class="redis-node-title">Pod A · ingest worker</text><text x="380" y="222">Validates the incoming events</text></g>
+<text class="redis-edge-label" x="215" y="266">1. Write and commit</text>
+<g class="redis-node" data-stage="3"><rect x="25" y="310" width="250" height="84" rx="12"/><text x="150" y="344" class="redis-node-title">PostgreSQL</text><text x="150" y="372">Raw events + minute rollups</text></g>
+<g class="redis-node" data-stage="4"><rect x="340" y="310" width="370" height="84" rx="12"/><text x="525" y="344" class="redis-node-title">Redis Pub/Sub</text><text x="525" y="372">analytics:events</text></g>
+<text class="redis-edge-label" x="337" y="420">2. After commit, update Redis and publish</text>
+<text class="redis-edge-label" x="380" y="500">3. A copy for every subscribed worker</text>
+<g class="redis-node" data-stage="5"><rect x="25" y="520" width="210" height="130" rx="12"/><text x="130" y="553" class="redis-node-title">Pod A</text><text x="130" y="585">Worker subscription</text><text x="130" y="613">Local client queues</text><rect x="275" y="520" width="210" height="130" rx="12"/><text x="380" y="553" class="redis-node-title">Pod B</text><text x="380" y="585">Worker subscription</text><text x="380" y="613">Local client queues</text><rect x="525" y="520" width="210" height="130" rx="12"/><text x="630" y="553" class="redis-node-title">Pod C</text><text x="630" y="585">Worker subscription</text><text x="630" y="613">Local client queues</text></g>
+<text class="redis-edge-label" x="380" y="686">4. WebSocket delivery</text>
+<g class="redis-node" data-stage="6"><rect x="25" y="716" width="210" height="65" rx="12"/><text x="130" y="755">Browsers on A</text><rect x="275" y="716" width="210" height="65" rx="12"/><text x="380" y="755">Browsers on B</text><rect x="525" y="716" width="210" height="65" rx="12"/><text x="630" y="755">Browsers on C</text></g>
+</svg>
+<div class="redis-step-copy" aria-live="polite" aria-atomic="true"><strong data-step-title>Step 1：产生新事件</strong><p data-step-description>Wikipedia connector 接收到一条变更，将它放入准备通过 HTTP 发送的批次。</p></div>
+<div class="redis-controls"><button type="button" data-step-back disabled>上一步</button><button type="button" data-step-reset>重新开始</button><button type="button" data-step-next>下一步</button></div>
+</div>
+
+
+<h5>4. 如何理解 Pub/Sub？</h5>
+<p>Pub/Sub = Publish / Subscribe（发布 / 订阅）。Publisher 向指定 Channel 发布消息，Redis 将副本发送给该 Channel 上当前在线的 Subscriber。</p>
+<div class="analytics-table" role="region" aria-label="Pub Sub 概念" tabindex="0"><table><thead><tr><th>概念</th><th>项目中的对应角色</th></tr></thead><tbody><tr><td>Publisher</td><td>接收到 HTTP Event 的 Ingest Worker</td></tr><tr><td>Subscriber</td><td>每一个 Backend Worker 的 Redis listener</td></tr><tr><td>Channel</td><td><code>analytics:events</code></td></tr><tr><td>Message</td><td>包含一批 Events 的 JSON 数据</td></tr><tr><td>Redis</td><td>负责消息广播的中间件</td></tr></tbody></table></div>
+<p><strong>Subscriber 不是浏览器，也不是整个 Pod，而是 Backend Worker。</strong>浏览器通过 WebSocket 连接 Worker，Worker 再连接 Redis。同一个 Worker 可以同时发布事件和接收自己的订阅消息。</p>
+<p>这是广播模式，不是多个消费者竞争领取任务。Redis 不会把批次拆给不同 Worker，而是给每个在线订阅者一份副本。</p>
+<h5>5. 具体代码怎么理解？</h5>
+<h6>第一部分：Publisher（发布消息）</h6>
+<p class="note">源码： <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py"><code>backend/app/ingest.py</code></a></p><pre><code class="language-python">    pipe.publish(channel, json.dumps({&quot;kind&quot;: &quot;events&quot;, &quot;events&quot;: payload}))
+    pipe.execute()</code></pre>
+<p><code>json.dumps()</code> 将 Event 数据转换为 JSON，<code>pipe.publish()</code> 将发布命令加入 Pipeline，<code>pipe.execute()</code> 才执行这些命令。当前实现先更新 Redis 的计数器和 Feed，再执行最后的 PUBLISH。</p>
+<p>Redis 操作发生在 PostgreSQL 提交之后。<code>pipeline(transaction=False)</code> 减少网络往返，但不让 PostgreSQL 与 Redis 组成一个原子事务，Redis Pipeline 自身也没有事务原子性。</p>
+<h6>第二部分：Subscriber（接收消息）</h6>
+<p class="note">源码： <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py"><code>backend/app/hub.py</code></a></p><pre><code class="language-python">    def _listen(self):
+        while True:
+            try:
+                ps = r().pubsub(ignore_subscribe_messages=True)
+                ps.subscribe(self.cfg.EVENTS_CHANNEL)
+                log.info(&quot;subscribed to %s&quot;, self.cfg.EVENTS_CHANNEL)
+                for msg in ps.listen():
+                    if msg and msg.get(&quot;type&quot;) == &quot;message&quot;:
+                        try:
+                            self.inbox.put_nowait(msg[&quot;data&quot;])
+                        except queue.Full:
+                            pass
+            except Exception as exc:  # Redis restart / network blip -&gt; resubscribe
+                log.warning(&quot;pubsub error %s, resubscribing&quot;, exc)
+                time.sleep(1)</code></pre>
+<div class="analytics-table" role="region" aria-label="订阅代码含义" tabindex="0"><table><thead><tr><th>代码</th><th>含义</th></tr></thead><tbody><tr><td><code>pubsub()</code></td><td>创建当前 Worker 使用的 Redis Pub/Sub 对象</td></tr><tr><td><code>subscribe()</code></td><td>订阅指定 Channel</td></tr><tr><td><code>ps.listen()</code></td><td>持续监听 Redis 消息</td></tr><tr><td><code>msg["data"]</code></td><td>获取发布的 JSON 数据</td></tr><tr><td><code>inbox.put_nowait()</code></td><td>放入 Worker 内部的有界队列，不等待空位</td></tr></tbody></table></div>
+<p>Listener 不直接逐个写 Socket，而是先放入 Inbox。独立的 Flush Loop 在默认 10 ms 窗口内合并消息，解码后按 Source 分组，再生成客户端需要的 Frame。</p>
+<h6>第三部分：Source Filtering（数据过滤）</h6>
+<p class="note">源码： <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py"><code>backend/app/hub.py</code></a></p><pre><code class="language-python">            # serialize once per source, and only for sources someone is watching
+            for src, events in by_source.items():
+                if src in wanted:
+                    frame = json.dumps({&quot;kind&quot;: &quot;events&quot;, &quot;events&quot;: events, &quot;sent_at&quot;: now_ms})
+                    with self.lock:
+                        subs = [c for c in self.clients if c.source == src]
+                    for c in subs:
+                        c.offer(frame)
+            if &quot;*&quot; in wanted:
+                everything = [e for evs in by_source.values() for e in evs]
+                frame = json.dumps({&quot;kind&quot;: &quot;events&quot;, &quot;events&quot;: everything, &quot;sent_at&quot;: now_ms})
+                with self.lock:
+                    star = [c for c in self.clients if c.source == &quot;*&quot;]
+                for c in star:
+                    c.offer(frame)</code></pre>
+<p>Source 分支选择 <code>c.source == src</code> 的客户端；另一个独立分支处理 <code>*</code> 订阅者，将所有来源的事件合并后发给他们。</p>
+<figure class="redis-filter-figure" id="redis-source-filter">
+<svg class="redis-source-diagram" viewBox="0 0 640 400" role="img" aria-labelledby="redis-source-title redis-source-desc">
+<title id="redis-source-title">A worker filters a Wikipedia event by client subscription</title>
+<desc id="redis-source-desc">Client A watches Wikipedia and receives the event. Client B watches website events and is skipped. Client C subscribes to all sources and receives the event.</desc>
+<g class="source-branches" fill="none"><path d="M320 94V138H110V190"/><path class="source-skipped" d="M320 138V190"/><path d="M320 138H530V190"/></g>
+<rect class="source-worker" x="125" y="20" width="390" height="74" rx="12"/>
+<text class="source-heading" x="320" y="51">Worker receives a Wikipedia event</text>
+<text class="source-detail" x="320" y="76">Match each client’s selected source</text>
+<rect class="source-send" x="20" y="190" width="180" height="112" rx="12"/>
+<rect class="source-skip" x="230" y="190" width="180" height="112" rx="12"/>
+<rect class="source-send" x="440" y="190" width="180" height="112" rx="12"/>
+<text class="source-client" x="110" y="226">Client A</text><text x="110" y="265">Wikipedia</text>
+<text class="source-client" x="320" y="226">Client B</text><text x="320" y="265">Website</text>
+<text class="source-client" x="530" y="226">Client C</text><text x="530" y="265">* (All sources)</text>
+<text class="source-result source-result-send" x="110" y="348">✓ Send</text>
+<text class="source-result source-result-skip" x="320" y="348">× Skip</text>
+<text class="source-result source-result-send" x="530" y="348">✓ Send</text>
+</svg>
+<figcaption>Redis 广播给所有订阅的 Worker，但 Worker 只向感兴趣的 Client 推送消息；订阅全部来源的 Client 也会收到。</figcaption>
+</figure>
+<p>这样用户就不会收到自己不需要的数据。项目设置了 <strong>10 ms batching window</strong>，减少 JSON 序列化和 WebSocket 小消息发送次数。这与 Wikipedia connector 的 250 ms HTTP 批处理是不同阶段。</p>
+<h6>第四部分：慢客户端不会阻塞其他人</h6>
+<p class="note">源码： <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py"><code>backend/app/hub.py</code></a></p><pre><code class="language-python">class Client:
+    __slots__ = (&quot;q&quot;, &quot;dropped&quot;, &quot;source&quot;)
+
+    def __init__(self, source: str = &quot;*&quot;, maxsize=256):
+        self.q: queue.Queue = queue.Queue(maxsize=maxsize)
+        self.dropped = 0
+        self.source = source            # subscribed stream; &quot;*&quot; = everything
+
+    def offer(self, frame: str):
+        try:
+            self.q.put_nowait(frame)
+        except queue.Full:  # slow consumer: drop instead of blocking everyone
+            self.dropped += 1</code></pre>
+<p><code>c.offer(frame)</code> 将 Frame 放入客户端队列，由 WebSocket Handler 取出并发送。队列达到 256 Frames 时，丢弃新 Frame，并增加该客户端内存中的 <code>dropped</code> 计数。</p>
+<h5>6. Redis Pub/Sub 有什么缺点？</h5>
+<p>最大的限制是<strong>不提供持久化的消息重放机制</strong>。系统属于 Best-effort real-time delivery，不保证每条消息都到达每个浏览器。</p>
+<div class="analytics-table" role="region" aria-label="可靠性限制" tabindex="0"><table><thead><tr><th>场景</th><th>结果</th></tr></thead><tbody><tr><td>Worker 正常订阅</td><td>收到实时消息，但后续仍受队列容量和浏览器连接状态影响</td></tr><tr><td>Worker 暂时断开 Redis</td><td>可能错过期间发布的消息；异常后 Listener 会重试订阅</td></tr><tr><td>Worker 重新连接</td><td>开始接收新消息，不会自动补发之前遗漏的消息</td></tr><tr><td>Worker Inbox 达到 10,000 条消息</td><td>没有空位时丢弃新消息</td></tr><tr><td>Client Queue 达到 256 Frames</td><td>丢弃该客户端的新 Frame，避免阻塞其他客户端</td></tr><tr><td>PostgreSQL 保存成功，但 Redis 发布失败</td><td>数据保留在数据库中，实时推送可能失败；当前没有自动重新发布</td></tr></tbody></table></div>
+<p>浏览器通过 REST 加载历史数据，并定期刷新部分聚合。这能校正部分页面状态，但重连不会逐条重放遗漏事件，也不会自动重新加载完整趋势图和 Feed。</p>
+<p>Transactional Outbox 可以把待发布记录与 Event 放在同一 PostgreSQL 事务，再由独立流程重试发布。Kafka 或 Redis Streams 可以提供持久化消费和重放。这些是后续优化方案，不是当前已经实现的功能。</p>
+<h5>面试中可以这样回答</h5>
+<blockquote><p>Each worker only owns some of the WebSocket connections. So when an event arrives at one pod, that worker can’t directly send it to everyone connected to the other pods.</p><p>I used a shared Redis channel to connect them. After the event batch is committed to PostgreSQL, the ingest worker publishes it. Every backend worker subscribes to that channel, filters by the client’s selected source, and pushes matching events to its own connections.</p><p>I batch arrivals over 10 milliseconds and use a bounded queue for each client so a slow browser doesn’t block the others. The tradeoff is that delivery is best effort: Redis pub/sub doesn’t replay missed messages. If I needed that guarantee, I’d add a durable publication and replay path.</p></blockquote>
+</section>
+<nav class="bq-jump" aria-label="Question navigation"><a href="./analytics-bq-events.html">Previous question</a> <a href="./analytics-bq.html">All questions</a> <a href="./analytics-bq-postgresql.html">Next question</a></nav></article></section></main><footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer><script src="./book.js?v=sql-colors-3"></script><script src="./bq-redis.js?v=2"></script>
+</body></html>

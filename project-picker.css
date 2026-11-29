@@ -1,0 +1,17 @@
+/* Compact the home page while retaining its existing cards and two-column grid. */
+.project-picker .picker-header{padding:12px 0}
+.project-picker .hero{padding:4px 0 16px}
+.project-picker .hero h1{font-size:32px;line-height:1.2}
+.project-picker .lead{font-size:16px;line-height:1.5;max-width:none;margin:10px 0 0}
+.project-picker .project-cards{margin-top:14px;gap:12px;grid-auto-rows:auto}
+.project-picker .project-card{min-height:0;padding:14px 20px}
+.project-picker .project-card h2{font-size:21px;line-height:1.25}
+.project-picker .project-card p{font-size:16px;line-height:1.5;margin:10px 0}
+.project-picker .project-card .project-open{padding-top:8px}
+.project-picker .database-home{padding:0 0 24px}
+.project-picker .database-home>.kicker{margin:12px 0 6px}
+.project-picker .database-home>h2{font-size:26px;line-height:1.2}
+.project-picker .database-home>.project-cards{margin-top:12px}
+@media(max-width:650px){.project-picker .hero h1{font-size:28px}.project-picker .project-card{padding:16px}.project-picker .project-card h2{font-size:20px}}
+
+.project-picker .knowledge-tag{margin-bottom:8px}

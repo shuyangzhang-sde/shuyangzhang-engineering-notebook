@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing? — interview answer, follow-up questions, and source code.">
+<title>3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing? — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+
+<style>
+.bq-notes h2{margin:64px 0 24px;font-size:28px;line-height:1.5;scroll-margin-top:88px}
+.bq-notes h3{margin-top:30px}.bq-notes pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bq-notes pre code{overflow-wrap:anywhere}
+.bq-notes table{min-width:0;width:100%;table-layout:auto}.bq-notes th,.bq-notes td{overflow-wrap:anywhere;vertical-align:top}
+.bq-jump{display:flex;flex-wrap:wrap;gap:12px 24px;margin:28px 0}.bq-pipeline{border-left:3px solid var(--blue);padding:0 0 0 20px;margin:28px 0}.bq-pipeline figcaption{font-weight:600}
+@media(max-width:600px){.bq-notes h2{font-size:23px}.bq-notes pre{font-size:14px;padding:14px}.bq-notes table{font-size:14px}}
+</style>
+<link rel="stylesheet" href="./analytics-bq-index-notes.css?v=9">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html" aria-current="page">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+
+
+<main id="reading" tabindex="-1" class="analytics"><section class="chapter" aria-labelledby="bq-heading"><p class="breadcrumb">Real-Time Analytics<span>/</span><a href="./analytics-bq.html">BQ</a><span>/</span>Question 3</p><h1 id="bq-heading">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</h1><article class="pubsub-notes bq-notes" lang="en">
+<h3>Other ways an interviewer might ask</h3>
+<ul>
+<li>Which dashboard queries were slow, and how did you speed them up?</li>
+<li>What indexes did you create, and why did you choose those columns?</li>
+<li>How did you keep the charts fast as the event table grew?</li>
+<li>Can you give me an example of a query that benefited from your indexes?</li>
+<li>How much of the improvement came from indexing versus pre-aggregation?</li>
+</ul>
+<h3>How I’d answer</h3>
+<blockquote>
+<p>The queries mostly asked the same things: how many events happened each minute, how they broke down by type, and what one event type looked like over a time window.</p>
+<p>I added a BRIN index on the timestamp. Since events are mostly appended in time order, it helps PostgreSQL skip blocks of older data. I also added a composite B-tree on source, event type, and timestamp. That was especially useful for a specific query like purchases from the demo source over the last six hours.</p>
+<p>The bigger improvement came from a minute rollup table. As each batch comes in, I save the raw events and update the count and value total for each source, minute, and type in the same transaction. The dashboard can then read those smaller summaries instead of grouping millions of raw rows every time.</p>
+<p>In the recorded benchmark on about five million events, the average across three queries dropped from about 273 milliseconds to 82 with the benchmark indexes, then to 5.5 with the indexed rollup. So the indexes helped, and pre-aggregation took it further.</p>
+</blockquote>
+<h3>What each index supports</h3>
+<div class="analytics-table" role="region" aria-label="Indexes and query patterns" tabindex="0"><table>
+<thead><tr><th scope="col">Index</th><th scope="col">What it helps with</th></tr></thead>
+<tbody>
+<tr><td>BRIN on <code>occurred_at</code></td><td>Time-range filtering when timestamps line up reasonably well with the physical order of the rows. PostgreSQL can skip unrelated blocks and check the remaining rows.</td></tr>
+<tr><td>B-tree on <code>(source, event_type, occurred_at DESC)</code></td><td>Filtering by a particular source and type, then scanning the relevant time range.</td></tr>
+<tr><td>B-tree on <code>(source, id)</code></td><td>Cursor-based polling and recent-event reads. This supports event retrieval rather than aggregation.</td></tr>
+<tr><td>B-tree on <code>(user_id, occurred_at DESC)</code></td><td>User timeline lookups. The current stats endpoints don’t directly use that lookup pattern.</td></tr>
+<tr><td>Rollup primary key on <code>(source, bucket, event_type)</code></td><td>Reading minute summaries by source and time range, and matching the row to update during an upsert.</td></tr>
+</tbody></table></div>
+<p>Column order matters. The source/type/time index fits a query that filters by both source and type. A query across all types doesn’t get the same simple, contiguous time-range scan from that index. BRIN can still help with the time filter; PostgreSQL chooses the actual plan.</p>
+<h3>The code behind it</h3>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/schema.sql"><code>backend/app/schema.sql</code></a></p>
+<pre><code class="language-sql">-- BRIN: tiny index for time-range scans on an append-only, time-ordered table.
+CREATE INDEX IF NOT EXISTS events_occurred_brin ON events USING BRIN (occurred_at);
+-- Composite B-tree for &quot;per-source, per-type over a time window&quot; drill-downs.
+CREATE INDEX IF NOT EXISTS events_src_type_time_idx ON events (source, event_type, occurred_at DESC);
+-- Cursor-based live polling: WHERE source = ? AND id &gt; ? ORDER BY id.
+CREATE INDEX IF NOT EXISTS events_src_id_idx ON events (source, id);
+-- Per-user lookups (user timeline, active-user checks).
+CREATE INDEX IF NOT EXISTS events_user_time_idx ON events (user_id, occurred_at DESC);
+
+-- Pre-aggregated per-minute rollup, upserted on every ingest batch.
+-- Dashboard queries read this instead of scanning raw events.
+CREATE TABLE IF NOT EXISTS event_rollup_minute (
+    bucket      TIMESTAMPTZ      NOT NULL,
+    source      TEXT             NOT NULL,
+    event_type  TEXT             NOT NULL,
+    cnt         BIGINT           NOT NULL DEFAULT 0,
+    value_sum   DOUBLE PRECISION NOT NULL DEFAULT 0,
+    PRIMARY KEY (source, bucket, event_type)
+);</code></pre>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/stats.py"><code>backend/app/stats.py</code></a></p>
+<pre><code class="language-python">def timeseries(source: str, minutes: int = 60) -&gt; list[dict]:
+    sql = &quot;&quot;&quot;
+        SELECT bucket, event_type, cnt, value_sum
+        FROM event_rollup_minute
+        WHERE source = %s AND bucket &gt;= date_trunc(&#x27;minute&#x27;, now()) - make_interval(mins =&gt; %s)
+        ORDER BY bucket
+    &quot;&quot;&quot;
+    with get_conn() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(sql, (source, minutes))
+        rows = cur.fetchall()
+    return [{&quot;bucket&quot;: row[&quot;bucket&quot;].isoformat(), &quot;type&quot;: row[&quot;event_type&quot;],
+             &quot;count&quot;: row[&quot;cnt&quot;], &quot;value_sum&quot;: row[&quot;value_sum&quot;]} for row in rows]
+
+
+def breakdown(source: str, minutes: int = 60) -&gt; list[dict]:
+    sql = &quot;&quot;&quot;
+        SELECT event_type, SUM(cnt)::bigint AS count, SUM(value_sum) AS value_sum
+        FROM event_rollup_minute
+        WHERE source = %s AND bucket &gt;= date_trunc(&#x27;minute&#x27;, now()) - make_interval(mins =&gt; %s)
+        GROUP BY event_type ORDER BY count DESC
+    &quot;&quot;&quot;
+    with get_conn() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(sql, (source, minutes))
+        return [dict(row) for row in cur.fetchall()]</code></pre>
+<p>The rollup update below runs in the same transaction as the raw-event insert:</p>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py"><code>backend/app/ingest.py</code></a></p>
+<pre><code class="language-python">        execute_values(
+            cur,
+            &quot;&quot;&quot;INSERT INTO event_rollup_minute (source, bucket, event_type, cnt, value_sum) VALUES %s
+               ON CONFLICT (source, bucket, event_type) DO UPDATE
+               SET cnt = event_rollup_minute.cnt + EXCLUDED.cnt,
+                   value_sum = event_rollup_minute.value_sum + EXCLUDED.value_sum&quot;&quot;&quot;,
+            # sorted -&gt; consistent lock order across concurrent writers (no deadlocks)
+            sorted((s, b, t, c, v) for (s, b, t), (c, v) in rollup.items()),
+        )</code></pre>
+<h3>The benchmark numbers</h3>
+<div class="analytics-table" role="region" aria-label="Recorded query latency" tabindex="0"><table>
+<thead><tr><th scope="col">Query</th><th scope="col">Raw baseline</th><th scope="col">Raw with benchmark indexes</th><th scope="col">Minute rollup</th></tr></thead>
+<tbody>
+<tr><td>Per-minute series over 24 hours</td><td>304.0 ms</td><td>148.3 ms</td><td>13.6 ms</td></tr>
+<tr><td>Type breakdown over 24 hours</td><td>244.6 ms</td><td>94.4 ms</td><td>2.0 ms</td></tr>
+<tr><td>Purchase trend over 6 hours</td><td>269.0 ms</td><td>2.4 ms</td><td>0.8 ms</td></tr>
+</tbody></table></div>
+<p>The README records these as averages from five warm runs, with 5,014,299 raw events and 258,919 rollup rows. The benchmark script, <code>scripts/bench_query.py</code>, switches the BRIN and source/type/time indexes for its comparison. The raw baseline doesn’t mean every primary key and secondary index was removed. The 273 ms and 5.5 ms figures are averages across these three queries, not every API endpoint.</p><nav class="bq-jump" aria-label="Question navigation"><a href="./analytics-bq-redis.html">Previous question</a> <a href="./analytics-bq.html">All questions</a> <a href="./analytics-bq-autoscaling.html">Next question</a></nav></article></section></main><footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer><script src="./book.js?v=sql-colors-3"></script></body></html>

@@ -1,0 +1,27 @@
+/* HPA timeline uses the engineering book's shared reading palette. */
+.pubsub-notes .hpa-scaling{margin:26px 0;padding:24px;border:1px solid var(--rule);border-radius:14px;background:var(--paper);scroll-margin-top:88px}
+.hpa-scaling figcaption{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+.pubsub-notes .hpa-intro{margin:8px 0 24px;font-size:14px;color:var(--muted)}
+.pubsub-notes .hpa-timeline{list-style:none;margin:0;padding:0}
+.hpa-timeline>li{display:grid;grid-template-columns:130px minmax(0,1fr);gap:22px;margin:0;padding:0 0 28px;position:relative}
+.hpa-timeline>li:last-child{padding-bottom:0}
+.hpa-stage{position:relative;padding:0 12px 0 18px;border-left:2px solid var(--rule)}
+.hpa-stage::before{content:"";position:absolute;left:-5px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 4px var(--paper)}
+.hpa-stage strong{display:block;font-size:17px;color:var(--ink);line-height:1.6;margin-top:4px}
+.hpa-phase{font-size:14px;color:var(--muted)}
+.hpa-state{min-width:0}
+.hpa-pods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hpa-pod{display:flex;align-items:center;justify-content:center;min-height:45px;padding:8px 4px;border:1px solid #ccc;border-radius:8px;background:var(--panel);font-size:14px;font-weight:500;white-space:nowrap}
+.hpa-pod-new{border-style:dashed;border-color:var(--muted);background:var(--paper)}
+.pubsub-notes .hpa-state p{font-size:14px;margin:10px 0 8px;line-height:1.75}
+.hpa-policy{display:block;font-size:13px;color:var(--muted);line-height:1.7}
+.pubsub-notes .hpa-diagram-note{margin:24px 0 0;border-top:1px solid var(--rule);padding-top:16px;color:var(--muted);font-size:13px;line-height:1.8}
+@media(max-width:600px){
+ .pubsub-notes .hpa-scaling{padding:18px 14px}
+ .hpa-timeline>li{grid-template-columns:1fr;gap:12px;padding-bottom:26px}
+ .hpa-stage{display:flex;gap:12px;align-items:baseline;padding-left:16px}
+ .hpa-stage strong{margin:0;font-size:16px}
+ .hpa-state{padding-left:16px}
+ .hpa-pods{gap:6px}
+ .hpa-pod{font-size:13px;min-height:40px}
+}

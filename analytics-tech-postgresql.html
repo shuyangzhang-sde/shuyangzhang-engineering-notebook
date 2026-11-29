@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>PostgreSQL — Tech Stack — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">PostgreSQL</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" aria-current="page" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html" class="">Tech Stack</a><span>/</span>PostgreSQL</p>
+    <h1 id="topic-heading">PostgreSQL</h1>
+    <article class="pubsub-notes rollup-guide" id="postgresql-basics" lang="en" aria-labelledby="postgresql-basics-heading">
+      <h2 id="postgresql-basics-heading">What PostgreSQL does in this project</h2>
+      <p><strong>PostgreSQL, also called Postgres, is an open-source relational database management system (RDBMS).</strong> It stores data in tables. The Flask backend uses SQL to insert events and retrieve information for the dashboard.</p>
+      <p>In this project, PostgreSQL keeps the event history and minute totals. A live message can disappear from the stream, but its committed database record remains available until the application deletes it under its retention policy.</p>
+
+      <h3>1. Start with the three tables</h3>
+      <div class="analytics-table" role="region" aria-label="PostgreSQL tables and their roles" tabindex="0"><table><thead><tr><th>Table</th><th>What it stores</th><th>Why it exists</th></tr></thead><tbody>
+        <tr><td><code>events</code></td><td>One row per accepted event, including source, type, user ID, timestamps, value, and properties.</td><td>Keep individual records for recent-event views, cursor polling, and detailed queries.</td></tr>
+        <tr><td><code>event_rollup_minute</code></td><td>Event count and value sum for each source, minute, and event type.</td><td>Read chart totals without repeatedly grouping all the raw events.</td></tr>
+        <tr><td><code>connector_state</code></td><td>The saved upstream position for on-demand Wikimedia collection.</td><td>Support a later attempt to resume the SSE feed. It does not deduplicate events.</td></tr>
+      </tbody></table></div>
+
+      <h3>2. Read an event table</h3>
+      <p>These are simplified example rows, not live database results. For Wikimedia events, <code>value</code> is the absolute page-size change in bytes.</p>
+      <div class="analytics-table" role="region" aria-label="Illustrative event records" tabindex="0"><table><thead><tr><th>id</th><th>source</th><th>event_type</th><th>user_id</th><th>value</th></tr></thead><tbody>
+        <tr><td>101</td><td>wikipedia</td><td>edit</td><td>Editor_A</td><td>120</td></tr>
+        <tr><td>102</td><td>site</td><td>page_view</td><td>v_example</td><td>0</td></tr>
+        <tr><td>103</td><td>wikipedia</td><td>new</td><td>Editor_B</td><td>800</td></tr>
+      </tbody></table></div>
+      <p>For example, the backend can ask for the latest Wikimedia events:</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">Example SQL using the project's actual column names</p><pre><code class="language-sql">SELECT id, event_type, user_id, value, occurred_at
+FROM events
+WHERE source = 'wikipedia'
+ORDER BY id DESC
+LIMIT 20;</code></pre></div>
+      <p><code>WHERE</code> selects the source. <code>ORDER BY</code> puts the newest IDs first. <code>LIMIT</code> caps the result at 20 rows. The backend converts query results to JSON for the browser. The browser does not connect directly to PostgreSQL.</p>
+
+      <h3>3. Follow the actual write and read paths</h3>
+      <figure aria-label="The backend writes to PostgreSQL, then Redis; browser history is read separately" style="margin-top:24px">
+        <figcaption>Writes happen in sequence</figcaption>
+        <ol class="flow">
+          <li><strong>Collect and validate</strong><small>Wikimedia connector, website tracker, or simulator → Flask → ingest().</small></li>
+          <li><strong>Commit PostgreSQL</strong><small>Insert raw events and update minute rollups in one transaction.</small></li>
+          <li><strong>Update and publish through Redis</strong><small>When configured: update live data, then publish to worker Hubs → WebSocket → browsers.</small></li>
+        </ol>
+        <p class="note">Separate history request: browser → Flask stats API → PostgreSQL query → JSON response → browser chart.</p>
+      </figure>
+      <p>The Wikimedia connector first sends events to Flask over HTTP. PostgreSQL is accessed by the backend; it does not receive the SSE feed directly or push these WebSocket messages itself.</p>
+
+      <h3>4. Why PostgreSQL fits this workload</h3>
+      <ul>
+        <li><strong>Transactions:</strong> the raw-event insert and rollup update commit together. A failure before commit rolls back the transaction, preventing a partially written batch.</li>
+        <li><strong>SQL aggregations:</strong> the dashboard can filter by source and time, group by event type, and sum minute counts.</li>
+        <li><strong>JSONB:</strong> <code>events.props</code> stores source-specific properties such as a page title, wiki, bot flag, or website path.</li>
+        <li><strong>Concurrent writes:</strong> multiple backend workers can ingest batches. PostgreSQL coordinates updates to shared rollup rows.</li>
+        <li><strong>Indexes:</strong> the schema defines access paths for time ranges, source/type filters, and event-ID polling.</li>
+      </ul>
+      <p>Transactions do not make duplicate requests safe automatically. Repeating the same batch still creates new event rows and adds to the rollup again.</p>
+
+      <h3>5. PostgreSQL and Redis have different jobs</h3>
+      <div class="analytics-table" role="region" aria-label="PostgreSQL and Redis responsibilities in this project" tabindex="0"><table><thead><tr><th>Component</th><th>Job in this project</th><th>What to remember</th></tr></thead><tbody>
+        <tr><td><strong>PostgreSQL</strong><br>Relational database</td><td>Store raw events, minute totals, and collection state. Answer historical queries.</td><td>It is the persistent storage layer. Historical charts always read its rollup table.</td></tr>
+        <tr><td><strong>Redis data structures</strong><br>In-memory store</td><td>Maintain live counters, approximate unique-user counts, dimension counts, and recent-event lists.</td><td>These make live reads fast. The current deployment disables Redis persistence.</td></tr>
+        <tr><td><strong>Redis Pub/Sub</strong><br>Message broadcasting</td><td>Notify every subscribed backend worker about new event batches.</td><td>Each worker forwards matching events to its own WebSocket clients. Pub/Sub does not retain offline messages.</td></tr>
+      </tbody></table></div>
+      <p><strong>Why keep both?</strong> PostgreSQL provides saved history and transactions. Redis provides fast live data and cross-worker broadcasts. The Vercel default runs without Redis and reads PostgreSQL through HTTP polling.</p>
+      <p>MySQL is also a relational database, but this repository does not use it. The implemented comparison here is PostgreSQL versus Redis.</p>
+      <p>Continue below for the exact schema, indexes, transaction code, and queries. For the complete flow, open <a href="./analytics-architecture.html">Architecture</a>.</p>
+    </article>
+
+    <article class="pubsub-notes rollup-guide" id="postgresql-implementation" lang="zh-CN" aria-labelledby="postgresql-implementation-heading">
+      <h2 class="block-heading" id="postgresql-implementation-heading">PostgreSQL：原始事件、分钟 Rollup 与事务</h2>
+      <p>本项目把完整事件写入 <code>events</code>，同时把每分钟、每个 source、每种 type 的数量和值之和累计到 <code>event_rollup_minute</code>。历史趋势与类型分布读取 Rollup，避免每次从大量原始事件重新分组。</p>
+      <p>以下说明来自当前建表 SQL 与读写代码，不表示已经查询线上数据库的实际结构或执行计划。</p>
+      <h3>1. events 的实际表结构</h3>
+      <div class="analytics-table" role="region" aria-label="events 字段与约束" tabindex="0"><table><thead><tr><th>字段</th><th>SQL 类型与约束</th><th>当前用途</th></tr></thead><tbody>
+        <tr><td>id</td><td>BIGSERIAL PRIMARY KEY</td><td>数据库生成的本地记录编号；用于最近事件排序和 id 游标轮询。不是来源 Event ID，不提供事件去重。</td></tr>
+        <tr><td>source</td><td>TEXT NOT NULL DEFAULT 'demo'</td><td>区分 site、wikipedia、demo 等数据源。</td></tr>
+        <tr><td>event_type</td><td>TEXT NOT NULL</td><td>保存输入事件的 type。</td></tr>
+        <tr><td>user_id</td><td>TEXT NOT NULL</td><td>用户标识；用于原始记录上的 DISTINCT 用户统计。</td></tr>
+        <tr><td>value</td><td>DOUBLE PRECISION NOT NULL DEFAULT 0</td><td>事件数值；浮点数，不是定点货币类型。</td></tr>
+        <tr><td>props</td><td>JSONB NOT NULL DEFAULT '{}'</td><td>保存事件附加属性，供维度查询等读取。</td></tr>
+        <tr><td>occurred_at</td><td>TIMESTAMPTZ NOT NULL</td><td>校验后的事件发生时间，决定 Rollup 分钟桶与事件时间范围。</td></tr>
+        <tr><td>ingested_at</td><td>TIMESTAMPTZ NOT NULL DEFAULT now()</td><td>写入时间；ingest 实际为同一批事件显式传入相同的 UTC now。</td></tr>
+      </tbody></table></div>
+      <p>SQL 没有 source / event_type 枚举、user_id 外键、来源 event_id 唯一约束或 props 的 GIN 索引。字符串长度、source 格式、props 大小等限制主要由 <code>validate()</code> 执行，不能把这些应用校验当成数据库字段约束。validate 也会把与服务器时间相差超过一天的输入时间替换为服务器时间。</p>
+      <h3>2. event_rollup_minute 的实际表结构</h3>
+      <div class="analytics-table" role="region" aria-label="event_rollup_minute 字段与约束" tabindex="0"><table><thead><tr><th>字段</th><th>SQL 类型与约束</th><th>含义</th></tr></thead><tbody>
+        <tr><td>bucket</td><td>TIMESTAMPTZ NOT NULL</td><td>本批事件 occurred_at 的秒和微秒清零后的分钟边界。</td></tr>
+        <tr><td>source</td><td>TEXT NOT NULL</td><td>数据源，避免不同流的数据混在同一个桶。</td></tr>
+        <tr><td>event_type</td><td>TEXT NOT NULL</td><td>事件类型，每种类型独立累计。</td></tr>
+        <tr><td>cnt</td><td>BIGINT NOT NULL DEFAULT 0</td><td>这个 source、分钟和类型累计的事件数量。</td></tr>
+        <tr><td>value_sum</td><td>DOUBLE PRECISION NOT NULL DEFAULT 0</td><td>相同组合下事件 value 的累计和。</td></tr>
+      </tbody></table></div>
+      <p>主键是 <code>(source, bucket, event_type)</code>，自动建立唯一 B-tree 索引。同一组合只有一条聚合记录；它不是按 event_id 建立的去重键。Rollup 不保存 user_id 和完整 props，无法从中还原每条事件或精确去重人数。</p>
+      <p>两张表都是普通表，没有 PARTITION BY，也没有物化视图、触发器或定时刷新 Rollup 的逻辑。当前 Rollup 是应用写入路径直接维护的增量聚合表。</p>
+      <h3>3. 索引分别服务哪些访问方式?</h3>
+      <div class="analytics-table" role="region" aria-label="PostgreSQL 索引与查询用途" tabindex="0"><table><thead><tr><th>索引</th><th>实际定义</th><th>用途与边界</th></tr></thead><tbody>
+        <tr><td>events 主键</td><td>id 的唯一 B-tree</td><td>唯一标识本地记录，不能识别同一来源事件被再次提交。</td></tr>
+        <tr><td>events_occurred_brin</td><td>BRIN (occurred_at)</td><td>为事件时间范围过滤提供块范围摘要；适合时间与物理写入顺序相关的数据，但不是逐条精确定位，也不是时间分区。</td></tr>
+        <tr><td>events_src_type_time_idx</td><td>B-tree (source, event_type, occurred_at DESC)</td><td>适合指定 source、type 后按时间窗口查询；仅按 source + 时间查全部 type，不能直接当作拥有同样前缀的索引。</td></tr>
+        <tr><td>events_src_id_idx</td><td>B-tree (source, id)</td><td>对应 /api/live 的 source + id &gt; after，并按 id 升序取下一批；也可用于按 source 查询最新 id 或最近记录。</td></tr>
+        <tr><td>events_user_time_idx</td><td>B-tree (user_id, occurred_at DESC)</td><td>为按指定用户的时间范围查找提供访问路径；当前 stats.py 的 DISTINCT 用户聚合不等于必然使用该索引。</td></tr>
+        <tr><td>event_rollup_minute 主键</td><td>唯一 B-tree (source, bucket, event_type)</td><td>用于 Rollup 冲突匹配，以及按 source 和 bucket 时间范围读取。</td></tr>
+      </tbody></table></div>
+      <p>这些是建表代码定义的访问路径，不是实测执行计划。优化器是否使用某个索引，仍取决于数据分布、统计信息、查询范围等，需要单独检查 EXPLAIN ANALYZE。基准脚本会删除并重建其中两项索引，不能仅凭 schema 文件断言某个运行数据库此刻一定具有全部索引。</p>
+      <details><summary>查看当前 schema.sql 中的两表与索引定义</summary><div class="rollup-sql-block"><pre><code class="language-sql">-- Raw event log (append-only). 5M+ rows target.
+-- source: which stream the event came from (&#x27;site&#x27; = personal website tracker,
+-- &#x27;wikipedia&#x27; = Wikimedia EventStreams, &#x27;demo&#x27; = simulator / load tests).
+CREATE TABLE IF NOT EXISTS events (
+    id           BIGSERIAL PRIMARY KEY,
+    source       TEXT             NOT NULL DEFAULT &#x27;demo&#x27;,
+    event_type   TEXT             NOT NULL,
+    user_id      TEXT             NOT NULL,
+    value        DOUBLE PRECISION NOT NULL DEFAULT 0,
+    props        JSONB            NOT NULL DEFAULT &#x27;{}&#x27;::jsonb,
+    occurred_at  TIMESTAMPTZ      NOT NULL,
+    ingested_at  TIMESTAMPTZ      NOT NULL DEFAULT now()
+);
+
+-- BRIN: tiny index for time-range scans on an append-only, time-ordered table.
+CREATE INDEX IF NOT EXISTS events_occurred_brin ON events USING BRIN (occurred_at);
+-- Composite B-tree for &quot;per-source, per-type over a time window&quot; drill-downs.
+CREATE INDEX IF NOT EXISTS events_src_type_time_idx ON events (source, event_type, occurred_at DESC);
+-- Cursor-based live polling: WHERE source = ? AND id &gt; ? ORDER BY id.
+CREATE INDEX IF NOT EXISTS events_src_id_idx ON events (source, id);
+-- Per-user lookups (user timeline, active-user checks).
+CREATE INDEX IF NOT EXISTS events_user_time_idx ON events (user_id, occurred_at DESC);
+
+-- Pre-aggregated per-minute rollup, upserted on every ingest batch.
+-- Dashboard queries read this instead of scanning raw events.
+CREATE TABLE IF NOT EXISTS event_rollup_minute (
+    bucket      TIMESTAMPTZ      NOT NULL,
+    source      TEXT             NOT NULL,
+    event_type  TEXT             NOT NULL,
+    cnt         BIGINT           NOT NULL DEFAULT 0,
+    value_sum   DOUBLE PRECISION NOT NULL DEFAULT 0,
+    PRIMARY KEY (source, bucket, event_type)
+);</code></pre></div></details>
+      <h3>4. 一批写入的事务边界在哪里?</h3>
+      <ol><li>ingest 先在内存按 <code>source + occurred_at 的分钟 + type</code> 合并本批增量。</li><li>进入同一个 <code>with get_conn() as conn, conn.cursor() as cur</code>，通过 execute_values 插入本批原始 events。</li><li>再向 event_rollup_minute 插入聚合增量；冲突时对已有 cnt 与 value_sum 做加法。增量按键排序，令并发写入采用一致的锁顺序，减少死锁风险。</li><li>get_conn 正常退出时 commit，抛异常则 rollback 并重新抛出，最后把连接还给池。两项写入共用一个事务，execute_values 即使分多页执行，也不按页独立提交。</li></ol>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">ingest.py · 实际的 Rollup 累计</p><pre><code class="language-sql">ON CONFLICT (source, bucket, event_type) DO UPDATE
+SET cnt = event_rollup_minute.cnt + EXCLUDED.cnt,
+    value_sum = event_rollup_minute.value_sum + EXCLUDED.value_sum</code></pre></div>
+      <p><strong>事务保证这批原始记录与 Rollup 一起提交，不保证整批重试是幂等的。</strong>再次接收同一事件仍会生成新的 events.id，并再次增加 Rollup。提交阶段连接中断时，调用方也可能无法确认提交结果。</p>
+      <p>Redis 计数、缓存列表与 PUBLISH 在 PostgreSQL 提交之后执行，不在此事务内；Redis 失败不会回滚数据库。connector_state 保存按需采集的读取游标，使用另一条连接，不与每批 ingest 组成统一事务。详情见 <a href="./analytics-tech-websockets.html#data-consistency-heading">Consistency &amp; recovery</a>。</p>
+      <p>启动时 apply_schema() 也通过 get_conn() 执行 schema.sql，并先获取 <code>pg_advisory_xact_lock(424242)</code>，串行化多个 worker / Pod 的建表操作。CREATE IF NOT EXISTS 是初始化逻辑，不会自动把已存在但字段不同的表迁移成最新定义。</p>
+      <h3>5. 历史统计怎样使用分钟 Rollup?</h3>
+      <div class="analytics-table" role="region" aria-label="PostgreSQL 历史统计读取路径" tabindex="0"><table><thead><tr><th>接口 / 方法</th><th>查询方式</th><th>返回与边界</th></tr></thead><tbody>
+        <tr><td>/api/stats/timeseries<br>timeseries()</td><td>从 event_rollup_minute 按 source 与 bucket 下界过滤，ORDER BY bucket。</td><td>直接返回每分钟每类型的 count 和 value_sum，不在此处重新扫描 events 聚合；无事件的分钟不会由 SQL 自动生成零值。</td></tr>
+        <tr><td>/api/stats/breakdown<br>breakdown()</td><td>相同时间范围内 GROUP BY event_type，SUM(cnt)、SUM(value_sum)。</td><td>统计的是聚合桶里的事件数量，不是 COUNT(*) 计算 Rollup 行数。</td></tr>
+        <tr><td>无 Redis 模式的 summary</td><td>事件数从 Rollup 求和，区分上分钟、当前分钟与 UTC 今日。</td><td>活跃用户 / 今日去重用户仍从 events 执行 DISTINCT；不能只靠 Rollup 计算。</td></tr>
+        <tr><td>维度、最近事件、游标轮询</td><td>无 Redis 时 dims / recent 从 events 读取；/api/live 始终按 events.id 读取。</td><td>这些明细与维度不由分钟 Rollup 提供。Redis 模式的对应读取见 <a href="./analytics-tech-redis.html">Redis</a>。</td></tr>
+      </tbody></table></div>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">stats.py · timeseries() 的实际 SQL</p><pre><code class="language-sql">SELECT bucket, event_type, cnt, value_sum
+FROM event_rollup_minute
+WHERE source = %s
+  AND bucket &gt;= date_trunc('minute', now()) - make_interval(mins =&gt; %s)
+ORDER BY bucket</code></pre></div>
+      <p>API 的 minutes 默认 60，限制为 1 到 10,080（7 天）。查询使用“当前分钟起点减 minutes”的包含式下界，并没有显式上界；不是严格的 now()-60 minutes 滚动秒级窗口，也不是保证恰好返回 60 个分钟桶。当前部分分钟也会被读取，已写入的未来桶同样没有被上界排除。</p>
+      <p>例如同一 source 的同一分钟有 4 条 edit，Rollup 可以是一行 cnt=4；查询趋势时取这行，查询 edit 分类总数时累加它的 cnt。4 是事件数量，1 才是聚合记录行数。这里是教学示例，不是当前数据库读数。</p>
+      <p>原始事件过期删除不会同步扣减 Rollup，所以长期数量趋势仍能保留；但用户、页面等未保留的细节不能恢复。当前没有 Rollup 到期清理或时间分区。详见 <a href="./analytics-tech-websockets.html#data-lifecycle-heading">Data lifecycle management</a>。</p>
+      <p><a class="tech-detail-link" href="./analytics-tech-postgresql-rollup.html">继续阅读：PostgreSQL 的分钟预聚合（rollup）</a></p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/schema.sql">schema.sql · 表与索引</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/db.py">db.py · 连接池与事务</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingest.py · 原始记录与 Rollup 写入</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/stats.py">stats.py · 历史查询</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">接口参数与初始化</a>。</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+</body>
+</html>

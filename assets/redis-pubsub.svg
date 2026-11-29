@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="772" viewBox="0 0 1152 772" role="img" aria-labelledby="title desc">
+  <title id="title">Redis Pub/Sub（Publish/Subscribe）</title>
+  <desc id="desc">Publisher 发送消息到 Redis 的 orders 频道，Redis 将消息广播给 Subscriber A 库存服务、Subscriber B 通知服务、Subscriber C 分析服务。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="42" markerHeight="38" refX="31" refY="19" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 5 3 L 27 19 L 5 35" fill="none" stroke="#64748b" stroke-width="6" stroke-linejoin="miter"/>
+    </marker>
+  </defs>
+  <rect width="1152" height="772" fill="#fcfcfc"/>
+  <g fill="none" stroke="#64748b" stroke-width="6" stroke-linejoin="round">
+    <path d="M 597 190 V 300" marker-end="url(#arrow)"/>
+    <path d="M 597 484 V 539 H 227 V 607" marker-end="url(#arrow)"/>
+    <path d="M 597 539 V 607" marker-end="url(#arrow)"/>
+    <path d="M 597 539 H 968 V 607" marker-end="url(#arrow)"/>
+  </g>
+  <g stroke-width="3.5">
+    <rect x="335" y="39" width="525" height="151" rx="29" fill="#e4e8f9" stroke="#2563ff"/>
+    <rect x="248" y="309" width="699" height="175" rx="31" fill="#fae7e7" stroke="#ef2027"/>
+    <rect x="31" y="617" width="350" height="139" rx="24" fill="#e7f3ea" stroke="#12a548"/>
+    <rect x="402" y="617" width="350" height="139" rx="24" fill="#e7f3ea" stroke="#12a548"/>
+    <rect x="773" y="617" width="350" height="139" rx="24" fill="#e7f3ea" stroke="#12a548"/>
+  </g>
+  <g fill="#101010" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+    <text x="597.5" y="102" font-size="44" font-weight="700">Publisher</text>
+    <text x="597.5" y="151" font-size="34">发送消息的服务</text>
+    <text x="597.5" y="375" font-size="46" font-weight="700">Redis</text>
+    <text x="597.5" y="434" font-size="40">Channel: orders</text>
+    <g font-size="37" font-weight="700">
+      <text x="206" y="672">Subscriber A</text>
+      <text x="577" y="672">Subscriber B</text>
+      <text x="948" y="672">Subscriber C</text>
+    </g>
+    <g font-size="34">
+      <text x="206" y="722">库存服务</text>
+      <text x="577" y="722">通知服务</text>
+      <text x="948" y="722">分析服务</text>
+    </g>
+  </g>
+</svg>

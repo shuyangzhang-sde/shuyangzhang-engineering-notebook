@@ -1,0 +1,45 @@
+/* Native SSE illustrations, scoped to the Source chapter. */
+.pubsub-notes .sse-diagram{margin:28px 0;padding:24px;border:1px solid var(--rule);border-radius:14px;background:var(--paper)}
+.sse-diagram figcaption{margin:0 0 24px;font-size:16px;font-weight:600;color:var(--ink)}
+.sse-poll{display:grid;gap:22px}
+.sse-poll-row,.sse-stream{display:grid;grid-template-columns:minmax(76px,1fr) minmax(120px,2.6fr) minmax(76px,1fr);gap:16px;align-items:center}
+.sse-endpoint{padding:16px 8px;text-align:center;border:1px solid var(--rule);border-radius:10px;background:var(--panel);font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.sse-endpoint small{display:block;margin-top:4px;font-size:13px;font-weight:400;color:var(--muted)}
+.sse-exchange{display:grid;gap:14px;padding:5px 0}
+.sse-arrow{position:relative;min-height:40px;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;text-align:center;font-size:14px;line-height:1.5;color:var(--ink)}
+.sse-arrow::before{content:"";position:absolute;bottom:0;left:0;right:0;border-bottom:1.5px solid currentColor}
+.sse-arrow::after{content:"";position:absolute;bottom:-3.5px;width:8px;height:8px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor}
+/* Requests sit on the line; pushed responses are labelled beneath it. */
+.sse-right{align-items:center;padding-block:0}
+.sse-right::before{top:50%;bottom:auto}
+.sse-right::after{right:1px;top:calc(50% - 3.25px);bottom:auto;transform:rotate(45deg)}
+.sse-right>span{position:relative;z-index:1;padding:0 8px;background:var(--paper)}
+.sse-left{color:var(--muted);padding-top:12px;padding-bottom:0}
+.sse-left::before{top:0;bottom:auto}
+.sse-left::after{left:1px;top:-3.25px;bottom:auto;transform:rotate(-135deg)}
+.sse-stream{grid-template-rows:repeat(4,minmax(70px,auto));row-gap:24px}
+.sse-stream .sse-client{grid-column:1;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.sse-stream .sse-server{grid-column:3;grid-row:1/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.sse-stream .sse-arrow{grid-column:2}
+.sse-stream .sse-subscribe{grid-row:1}
+.sse-stream .sse-event{color:var(--ink)}
+.sse-event small{display:block;font-size:13px;color:var(--muted)}
+.pubsub-notes .sse-diagram-note{margin:24px 0 0;font-size:14px;color:var(--muted);line-height:1.7}
+.pubsub-notes .sse-pipeline{display:grid;gap:30px;list-style:none;margin:0;padding:0}
+.sse-pipeline li{position:relative;text-align:center;border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:18px 14px;margin:0}
+.sse-pipeline li:not(:last-child)::after{content:"↓";position:absolute;top:100%;left:calc(50% - 10px);width:20px;height:30px;line-height:30px;color:var(--muted);font-size:20px}
+.sse-pipeline strong,.sse-pipeline span{display:block}
+.sse-pipeline strong{font-size:16px}
+.sse-pipeline span{margin-top:5px;font-size:14px;color:var(--muted);line-height:1.7}
+.sse-pipeline .sse-flow-transport{background:transparent;border-style:dashed;padding:12px}
+.sse-pipeline .sse-flow-final{border-color:#aaa}
+[data-sse-fields] caption{text-align:left;font-size:16px;font-weight:600;color:var(--ink);padding-bottom:12px}
+@media(max-width:530px){
+ .pubsub-notes .sse-diagram{padding:16px 12px}
+ .sse-poll-row,.sse-stream{grid-template-columns:minmax(56px,.8fr) minmax(100px,1.7fr) minmax(56px,.8fr);column-gap:8px}
+ .sse-endpoint{padding:14px 4px;font-size:14px}
+ .sse-endpoint small{font-size:12px}
+ .sse-arrow{font-size:14px;padding-inline:0}
+ .sse-stream{row-gap:18px}
+ .sse-diagram figcaption{font-size:16px}
+}

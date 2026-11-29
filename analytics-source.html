@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Source — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+<link rel="stylesheet" href="./sse-diagrams.css?v=2">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">数据从哪里来？</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" aria-current="page" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics">
+  <section class="chapter" aria-labelledby="source-heading">
+    <p class="breadcrumb">Real-Time Analytics<span>/</span>Source</p>
+    <h1 id="source-heading">数据从哪里来？</h1>
+    <article class="pubsub-notes rollup-guide" lang="zh-CN" aria-label="Wikimedia 公开事件流与项目数据来源">
+      <p>本项目使用三类事件：Wikimedia 的公开变更流、自己网站的埋点，以及模拟器产生的测试流量。它们进入相同的分析链路，但来源和用途不同。</p>
+      <h2>1. Wikimedia 的 recent-change feed 是公开的吗?</h2>
+      <p><strong>是。Wikimedia EventStreams 提供公众可通过 HTTP/SSE 消费的结构化事件流。</strong>官方示例直接订阅 recentchange，无需登录或 API Key。项目默认连接：</p>
+      <p><a href="https://stream.wikimedia.org/v2/stream/recentchange">https://stream.wikimedia.org/v2/stream/recentchange</a></p>
+      <p>它发送 MediaWiki 的近期变更通知，例如编辑、创建页面及日志操作，并非只包含英文 Wikipedia。项目界面将这类数据称为 Wikipedia，实际范围取决于接收到的 wiki 与事件。依据：<a href="https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service">Wikimedia 官方 EventStreams 文档</a>。</p>
+      <h2 id="source-sse">2. SSE 是什么？从 HTTP 连接到实时事件</h2>
+      <p><strong>SSE（Server-Sent Events）是一种让服务器持续向客户端推送实时数据的技术。</strong>理解它最重要的是三个概念：</p>
+      <ol><li><strong>HTTP Connection（HTTP 连接）：</strong>客户端先发起请求，连接服务器。</li><li><strong>Streaming（流式传输）：</strong>服务器不立即结束响应，而是持续发送新数据。</li><li><strong>Server Push（服务器主动推送）：</strong>订阅建立后，不需要客户端反复询问有没有新数据。</li></ol>
+      <p>结合 Wikipedia Real-Time Dashboard 来理解：每当有人修改 Wikipedia 页面，采集器就希望及时收到通知，再由后续处理链路更新 Dashboard。</p>
+      <h3 id="sse-polling">2.1 为什么需要 SSE？</h3>
+      <p>传统的 <strong>Polling（轮询）</strong>是定期发起新的 HTTP 请求，询问是否有新编辑。例如每秒查询一次：</p>
+<figure class="sse-diagram"><figcaption>传统 HTTP · Polling（轮询）</figcaption><div class="sse-poll"><div class="sse-poll-row"><div class="sse-endpoint">Client<small>第 1 次轮询</small></div><div class="sse-exchange"><div class="sse-arrow sse-right"><span>有新编辑吗？</span></div><div class="sse-arrow sse-left"><span>没有新编辑</span></div></div><div class="sse-endpoint">Server</div></div><div class="sse-poll-row"><div class="sse-endpoint">Client<small>第 2 次轮询</small></div><div class="sse-exchange"><div class="sse-arrow sse-right"><span>有新编辑吗？</span></div><div class="sse-arrow sse-left"><span>没有新编辑</span></div></div><div class="sse-endpoint">Server</div></div><div class="sse-poll-row"><div class="sse-endpoint">Client<small>第 3 次轮询</small></div><div class="sse-exchange"><div class="sse-arrow sse-right"><span>有新编辑吗？</span></div><div class="sse-arrow sse-left"><span>有！返回新编辑</span></div></div><div class="sse-endpoint">Server</div></div></div><p class="sse-diagram-note">每轮分别发起请求、获得响应；没有新编辑时，也会继续询问。</p></figure>
+<div class="rollup-sql-block"><p class="rollup-sql-label">Polling · 教学示例，example.com 是占位地址</p><pre><code class="language-python">import time
+import requests
+
+while True:
+    response = requests.get(&quot;https://example.com/changes&quot;)
+    print(response.json())
+    time.sleep(1)
+</code></pre></div>
+      <p>即使没有新编辑，客户端也不断发送请求，产生不必要的开销；轮询间隔较长又会增加更新延迟。每次轮询都是新的 HTTP 请求与响应，但底层连接仍可能被复用。</p>
+      <p><strong>SSE 则保持一个响应流打开。</strong>例如 12:00:00 Python 客户端建立订阅，12:00:02 页面 A 被修改，12:00:03 页面 B 被修改，12:00:08 页面 C 被修改。三个事件可以通过<strong>同一个 HTTP 响应流</strong>接收，不需要为每个事件重新发起请求。</p>
+<figure class="sse-diagram"><figcaption>SSE · 一个持续打开的响应流</figcaption><div class="sse-stream"><div class="sse-endpoint sse-client">Client<small>Python 采集器</small></div><div class="sse-arrow sse-right sse-subscribe"><span>发起 HTTP 订阅</span></div><div class="sse-endpoint sse-server">Server<small>Wikimedia</small></div><div class="sse-arrow sse-left sse-event"><span>编辑事件 A<small>12:00:02</small></span></div><div class="sse-arrow sse-left sse-event"><span>编辑事件 B<small>12:00:03</small></span></div><div class="sse-arrow sse-left sse-event"><span>编辑事件 C<small>12:00:08</small></span></div></div><p class="sse-diagram-note">先订阅一次，随后在同一个 HTTP 响应流中持续接收事件；时间从上向下推进。</p></figure>
+      <h3 id="sse-http">2.2 SSE 到底怎样工作？</h3>
+      <p>SSE 本质上仍然使用 HTTP。普通请求通常在返回完整内容后结束本次响应；SSE 返回响应头后继续保持响应体打开，随后不断写入事件。以下使用 HTTP/1.1 形式示意：</p>
+<div class="rollup-sql-block"><p class="rollup-sql-label">客户端先发起订阅请求</p><pre><code>GET /events HTTP/1.1
+Host: example.com
+Accept: text/event-stream
+</code></pre></div>
+<div class="rollup-sql-block"><p class="rollup-sql-label">服务器返回响应头，然后持续发送响应体</p><pre><code>HTTP/1.1 200 OK
+Content-Type: text/event-stream
+Cache-Control: no-cache
+
+id: opaque-event-position
+data: {&quot;type&quot;:&quot;edit&quot;,&quot;wiki&quot;:&quot;enwiki&quot;,&quot;title&quot;:&quot;Example&quot;}
+
+: heartbeat
+
+</code></pre></div>
+      <p>关键是 <code>Content-Type: text/event-stream</code>：接下来收到的是 SSE 事件流。服务器仍然需要客户端先发起订阅请求，之后才持续提供更新。<a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events">MDN：使用 SSE</a></p>
+      <h3 id="sse-format">2.3 SSE 消息格式怎么理解？</h3>
+      <div class="analytics-table" role="region" aria-label="SSE 消息字段与用途" data-sse-fields="true" tabindex="0"><table><caption>SSE 消息字段与用途</caption><thead><tr><th scope="col">字段</th><th scope="col">含义</th><th scope="col">用途</th></tr></thead><tbody>
+      <tr><td><code>id:</code></td><td>事件 ID</td><td>标识事件位置，可能用于断线恢复。</td></tr>
+      <tr><td><code>data:</code></td><td>事件内容</td><td>携带业务数据，可以是 JSON 或普通文本。</td></tr>
+      <tr><td><code>event:</code></td><td>事件类型（可选）</td><td>区分事件种类；未指定时默认为 message。</td></tr>
+      <tr><td><code>retry:</code></td><td>重连等待时间（可选）</td><td>以毫秒为单位提示重连间隔。</td></tr>
+      <tr><td><code>: heartbeat</code></td><td>注释行</td><td>常用于心跳保活，不作为普通数据事件。</td></tr>
+      <tr><td>空白行</td><td>事件块结束</td><td>解析器据此处理已累积的字段。</td></tr>
+      </tbody></table></div>
+<div class="rollup-sql-block"><p class="rollup-sql-label">两条事件 · 简化教学示例，并非抓取的真实 Wikimedia 事件</p><pre><code>event: message
+id: 1001
+data: {&quot;type&quot;:&quot;edit&quot;,&quot;wiki&quot;:&quot;enwiki&quot;,&quot;title&quot;:&quot;Python&quot;}
+
+event: message
+id: 1002
+data: {&quot;type&quot;:&quot;edit&quot;,&quot;wiki&quot;:&quot;enwiki&quot;,&quot;title&quot;:&quot;Java&quot;}
+
+</code></pre></div>
+<div class="rollup-sql-block"><p class="rollup-sql-label">第一条事件解析后的业务数据</p><pre><code class="language-json">{
+    &quot;type&quot;: &quot;edit&quot;,
+    &quot;wiki&quot;: &quot;enwiki&quot;,
+    &quot;title&quot;: &quot;Python&quot;
+}</code></pre></div>
+      <p>含义是：English Wikipedia 中标题为 Python 的页面发生了一次编辑。<strong>data 后面的 JSON 是业务数据；id、event 等是 SSE 协议元数据。</strong>JSON 内的 <code>type: edit</code> 与外层 <code>event: message</code> 属于不同层次。</p>
+      <p>连续两个换行形成空白行，表示一个事件块结束；如果没有这个边界，解析器可能继续等待。多个 data 行会用换行符拼接为一个数据值。收到一个网络数据块不等于收到一条完整事件，消费者要按协议边界解析。</p>
+      <h3 id="sse-heartbeat">2.4 Heartbeat 是干什么的？</h3>
+      <p><code>: heartbeat</code> 不是 Wikipedia 编辑事件。假设连续 30 秒没有符合订阅条件的数据，一些代理或中间设备可能因连接空闲而关闭它；服务器可以定期发送注释作为心跳，让链路保持活动。具体间隔取决于服务实现，这里的 30 秒只是举例。</p>
+      <blockquote><p>连接还在运行，只是暂时没有需要发送的新数据。</p></blockquote>
+      <p>以冒号开头的是 SSE 注释行，解析器会忽略它，不会当作正常业务事件。心跳有助于保活，但不保证连接永远不断开。</p>
+      <h3 id="sse-pipeline">2.5 SSE 在本项目里处于什么位置？</h3>
+<figure class="sse-diagram"><figcaption>SSE 在 Wikipedia Dashboard 中的位置</figcaption><ol class="sse-pipeline"><li><strong>Wikipedia / Wikimedia EventStreams</strong><span>持续发布 Recent Changes</span></li><li class="sse-flow-transport"><strong>SSE · HTTP 响应流</strong><span>服务器持续向采集器推送事件</span></li><li><strong>Python Event Consumer</strong><span>订阅、解析 JSON、过滤与转换事件</span></li><li><strong>Backend / PostgreSQL</strong><span>保存原始事件，聚合实时编辑数据</span></li><li class="sse-flow-transport"><strong>应用自己的更新链路</strong><span>常驻模式：Redis Pub/Sub → WebSocket<br>Vercel 模式：浏览器轮询 /api/live</span></li><li class="sse-flow-final"><strong>Dashboard</strong><span>显示编辑记录、计数和图表</span></li></ol><p class="sse-diagram-note">上游 SSE 订阅与下游浏览器更新是两段独立的链路。</p></figure>
+<p><strong>第一段：Wikimedia → Python Consumer</strong>，使用上游提供的 SSE。<strong>第二段：Backend → Dashboard</strong>，是应用自己的更新链路，通用设计上可以选择 SSE、WebSocket 或轮询；本项目实际使用上图中的两种部署路径。</p>
+      <p>SSE 负责<strong>实时事件的传输</strong>；数据库存储、事件处理与图表绘制，都是收到事件之后的其他工作。</p>
+      <h3 id="sse-python">2.6 Python 如何接收 SSE？</h3>
+      <p>下面沿用教学用的 <code>requests-sse</code> 示例，展示“订阅 → 迭代事件 → 解析 JSON”的流程。<strong>它不是本项目现有采集器代码，也不代表项目增加了该依赖。</strong>实际实现使用 aiohttp 与 requests，见<a href="#source-subscription">第 5 节：项目订阅与转换</a>。</p>
+<div class="rollup-sql-block"><p class="rollup-sql-label">教学环境安装命令</p><pre><code>pip install requests-sse
+</code></pre></div>
+<div class="rollup-sql-block"><p class="rollup-sql-label">Python 教学示例 · 网络与有效 JSON 的正常路径</p><pre><code class="language-python">import json
+from requests_sse import EventSource
+
+url = &quot;https://stream.wikimedia.org/v2/stream/recentchange&quot;
+headers = {
+    &quot;User-Agent&quot;: &quot;WikiLearningDemo/1.0 (you@example.com)&quot;
+}
+
+with EventSource(url, headers=headers) as stream:
+    for event in stream:
+        if event.type != &quot;message&quot;:
+            continue
+        change = json.loads(event.data)
+        if change.get(&quot;wiki&quot;) == &quot;enwiki&quot;:
+            print(change.get(&quot;title&quot;))
+</code></pre></div>
+      <p>User-Agent 中的邮箱需替换成自己的有效联系方式。示例只筛选 enwiki，仍可能包含新建页面、日志等变更；如果只想看编辑，可再检查 <code>change.get("type") == "edit"</code>。项目当前并没有只保留英文 Wikipedia 的过滤条件。实际应用还需要处理异常、断线重连和事件去重。</p>
+      <p><strong>理解 for event in stream：</strong>遍历列表时，元素已经存在；遍历 SSE 事件流时，下一条事件可能尚未发生，迭代器会等待读取后续数据。</p>
+<div class="rollup-sql-block"><p class="rollup-sql-label">持续读取的时间线</p><pre><code>12:00:01 → 收到事件 A → 执行一次循环
+12:00:02 → 没有事件   → 等待
+12:00:03 → 收到事件 B → 再执行一次循环
+12:00:04 → 没有事件   → 等待
+12:00:05 → 收到事件 C → 再执行一次循环</code></pre></div>
+      <p><strong>Python 并不是每次循环都重新向服务器发送 HTTP 请求，而是在持续读取同一个 HTTP 响应流。</strong>这就是 Streaming 的核心；断线后的重连才需要发起新的请求。</p>
+      <h3 id="sse-comparison">2.7 SSE、WebSocket 和 Polling 有什么区别？</h3>
+      <div class="analytics-table" role="region" aria-label="Polling、SSE 与 WebSocket 对比" tabindex="0"><table><thead><tr><th>特性</th><th>Polling</th><th>SSE</th><th>WebSocket</th></tr></thead><tbody>
+      <tr><td>通信方向</td><td>客户端请求，服务器响应</td><td>事件流为服务器 → 客户端</td><td>双向通信</td></tr>
+      <tr><td>请求与连接</td><td>反复请求；可复用连接</td><td>持续打开 HTTP 响应流</td><td>持续连接</td></tr>
+      <tr><td>实时性</td><td>取决于轮询频率</td><td>接近实时</td><td>接近实时</td></tr>
+      <tr><td>基于什么</td><td>HTTP</td><td>HTTP</td><td>WebSocket 协议</td></tr>
+      <tr><td>典型用途</td><td>定期查询状态</td><td>实时通知、事件订阅</td><td>聊天、多人协作、游戏</td></tr>
+      </tbody></table></div>
+      <p>每隔五秒查询是否有新编辑是 Polling；Wikimedia 持续发送事件给 Python 是 SSE；聊天应用可以利用 WebSocket 双向发送消息。Wikipedia 订阅的数据主要从服务器流向订阅端，因此 SSE 是自然的选择。项目的具体协议边界见<a href="#source-sse-websocket">第 6 节</a>。</p>
+      <h3 id="sse-recovery">2.8 如果 SSE 连接断开怎么办？</h3>
+      <p>例如客户端已收到上面 ID 为 1001、1002 的事件，随后断线。重新连接时可以发送：</p>
+<div class="rollup-sql-block"><p class="rollup-sql-label">新请求中的恢复位置 · 简化示意</p><pre><code>Last-Event-ID: 1002
+</code></pre></div>
+      <p>这向服务器表示“我上次接收到的位置是 1002”。如果服务端支持恢复且该位置仍可用，就可以据此续读。浏览器 EventSource 可以管理自动重连；Python 客户端是否自动恢复，取决于所用库与应用实现。</p>
+      <p><strong>SSE 提供恢复机制，不代表每个服务器都永久保存历史事件，或保证绝不丢失消息。</strong>接收到事件也不等于业务处理或数据库提交已完成。Wikimedia 的真实 id 比这里的数字复杂，包含事件流位置信息，应当作为不透明游标保留。<a href="https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service">Wikimedia：EventStreams HTTP Service</a></p>
+      <p>项目的恢复游标、入库提交与去重边界在<a href="#source-subscription">第 5 节</a>单独说明。</p>
+      <blockquote><p><strong>SSE = Client establishes an HTTP connection, and the server continuously streams new events through that response.</strong></p><p>客户端先建立订阅，服务器保持响应流打开，在有新事件时持续推送数据，不需要客户端反复发起请求。</p></blockquote>
+      <h2>3. 为什么向外部开发者开放?</h2>
+      <p>官方将公共 EventStreams 定位为面向小规模外部工具开发者的服务。它让外部工具及时获知内容变化，减少反复查询“有没有新编辑”的需要。<a href="https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service#When_not_to_use_EventStreams">官方服务定位</a></p>
+      <p>结合这种能力，可以理解以下应用方向；这是对用途的整理，不代表本项目实现了所有功能：</p>
+      <ul><li><strong>编辑巡查：</strong>把新修改送入志愿者的检查工具，辅助识别可疑变更。</li><li><strong>外部同步：</strong>收到变化通知后，按需更新应用缓存或重新获取内容。</li><li><strong>统计与研究：</strong>分析不同 wiki、事件类型或机器人活动。</li><li><strong>实时可视化：</strong>把连续变更展示成趋势、分类统计与事件列表，本项目属于这一类。</li></ul>
+      <h2>4. Wikimedia 用 Kafka，本项目也用了 Kafka 吗?</h2>
+      <p><strong>没有直接接入 Kafka。</strong>EventStreams 内部由 Kafka 支撑，对外提供 SSE/HTTP 接口；本项目是该公开接口的消费者。不要把数据提供方的基础设施写成项目自己部署的技术栈。<a href="https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service#Architecture">官方架构说明</a></p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">数据提供方与本项目的边界</p><pre><code>Wikimedia 内部 Kafka → EventStreams 公开 HTTP/SSE
+                                   ↓
+本项目 Python 采集 → Flask ingest → PostgreSQL + 可选 Redis → Dashboard</code></pre></div>
+      <p>上游 SSE 与下游 WebSocket 也不是同一个连接：SSE 将 Wikimedia 数据送到 Python 采集端；常驻模式的 WebSocket 则把本项目处理后的事件送到浏览器。</p>
+      <h2 id="source-subscription">5. 项目具体如何订阅并转换这条流?</h2>
+      <div class="analytics-table" role="region" aria-label="Wikimedia 事件进入项目的两条路径" tabindex="0"><table><thead><tr><th>模式</th><th>具体代码与行为</th></tr></thead><tbody>
+        <tr><td>常驻采集</td><td>connectors/wikipedia.py 通过 aiohttp 读取 SSE，解析 data 与 id；to_event() 转换事件，Forwarder 批量 POST /api/events。进程内保留 Last-Event-ID 用于连接恢复；它不是数据库去重键。</td></tr>
+        <tr><td>Vercel 按需采集</td><td>backend/app/wikipull.py 在有人观看时由接口触发短时 SSE 拉取，转换后直接调用 ingest；connector_state 保存恢复位置，最近 120 秒内更新过才尝试续读。</td></tr>
+      </tbody></table></div>
+      <h3>常驻 connector 的订阅步骤</h3>
+      <ol><li><strong>发起流式 GET：</strong>consume_sse() 使用 aiohttp.ClientSession 请求 recentchange URL，设置 Accept: text/event-stream 与标识应用的 User-Agent；若已有 last_id，再添加 Last-Event-ID。没有 Kafka 客户端或 API Key。</li><li><strong>逐行组装事件：</strong>resp.content 按行读取，去掉行尾；data 行累积，id 暂存为 ev_id，注释跳过，空行时才对拼接的 data 执行 JSON 解析。</li><li><strong>转换并排队：</strong>to_event() 过滤 canary、映射字段，交给 Forwarder.put()；另一个发送循环按批 POST /api/events，再进入 validate 与 ingest。</li><li><strong>保存读取位置：</strong>读到带 id 的事件后更新进程内 last_id。这个位置跟随 SSE 读取，不等待该批数据库提交确认；进程重启会丢失它，也不能用来证明事件已成功入库。</li></ol>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">connectors/wikipedia.py · 实际请求代码（节选）</p><pre><code class="language-python">headers = {"Accept": "text/event-stream", "User-Agent": USER_AGENT}
+if last_id:
+    headers["Last-Event-ID"] = last_id
+
+timeout = aiohttp.ClientTimeout(total=None, sock_read=60)
+async with session.get(url, headers=headers, timeout=timeout) as resp:
+    resp.raise_for_status()
+    # 随后逐行读取并按空行组装事件</code></pre></div>
+      <p>total=None 不设整体连接时长上限，sock_read=60 限制单次等待读取数据的时间，并不保证连接永不超时。连接异常后由项目自己的循环重连：默认 retry_s=1 秒，可被 SSE 的 retry 字段覆盖；按失败次数指数增加，基数封顶 30 秒，再乘 [0.5, 1.5) 随机抖动。成功建立响应后重置失败次数。</p>
+      <p>这不是浏览器 EventSource 自动重连。本项目用 Python 自行解析 SSE 和实现重试；Last-Event-ID 只请求上游从支持的保留位置续读，不提供项目自己的去重、提交确认或无限历史恢复。</p>
+      <h3>按需 pull 的订阅方式</h3>
+      <p>wikipull.py 使用 requests.get(..., stream=True, timeout=(5, 15))，通过 iter_lines() 解析相同的 data / id 与空行格式；约每 1 秒或达到 200 条时尝试 flush，经 validate 后直接 ingest。拉取目标时长默认 25 秒，由读取循环检查 deadline，并非整个 HTTP 请求的严格超时上限。</p>
+      <p>按需模式从 PostgreSQL connector_state 读取最近 120 秒内更新过的 last_id，成功 flush 后用另一条 autocommit 连接保存位置。SSE 读取、每批事件提交与游标保存不是一个统一事务；下一次拉取是否续读受该窗口和上游能力约束。</p>
+      <p>两条路径都过滤 meta.domain=canary 的测试事件，并映射为 source=wikipedia；type 来自变更类型，user_id 来自用户标识，value 为页面长度变化的绝对值。props 保留 wiki、bot、人类可读标题、URL、带符号 delta、namespace 等属性。当前没有只保留英文 Wikipedia 的过滤条件。</p>
+      <p>因此，这个 feed 为项目提供了真实、持续且属性丰富的输入，可以用于观察采集、事务写入、分钟聚合与实时交付。真实流量不等于可靠交付保证：采集恢复位置、事件去重和浏览器历史补发是不同问题，当前后两者尚未完整实现。</p>
+      <h2 id="source-sse-websocket">6. SSE 和 WebSocket 有什么区别?</h2>
+      <div class="analytics-table" role="region" aria-label="SSE 与 WebSocket 的协议与项目用途对比" tabindex="0"><table><thead><tr><th>方面</th><th>SSE</th><th>WebSocket</th></tr></thead><tbody>
+        <tr><td>数据方向</td><td>服务器通过 HTTP 响应流持续向客户端发送事件。</td><td>连接建立后双方都能发送和接收消息，支持双向通信。</td></tr>
+        <tr><td>消息形式</td><td>UTF-8 文本事件，data、id、retry 等字段，以空行分隔。</td><td>帧承载文本或二进制消息；本项目发送 JSON。</td></tr>
+        <tr><td>本项目的位置</td><td>上游：Wikimedia → Python 采集器。</td><td>下游：Flask worker → Dashboard 浏览器。</td></tr>
+        <tr><td>实际客户端</td><td>aiohttp 常驻订阅，或 requests 短时流式请求；不是前端直接 EventSource 连接 Wikimedia。</td><td>useLiveStream.js 创建 WebSocket，连接 /ws?source=…，接收 events、hello 和 stats。</td></tr>
+        <tr><td>恢复方式</td><td>项目重连时可带 Last-Event-ID，请求上游续读；有保留期和项目游标管理边界。</td><td>项目自行重连；当前没有事件恢复游标、ACK 或历史重放，断线后只恢复后续流与部分汇总。</td></tr>
+        <tr><td>项目里的反向消息</td><td>批量入库另走 POST /api/events，不通过 SSE 响应流反向发送。</td><td>协议支持双向，但当前业务主要用于服务器推送；/ws 路由没有实现浏览器业务指令的接收处理。</td></tr>
+      </tbody></table></div>
+      <p>WebSocket 支持双向不代表这个 Dashboard 必须使用双向交互，也不意味着 SSE 不能用于仪表盘推送；当前只是分别采用了上游提供的 SSE 接口与下游已实现的 WebSocket 传输。两种协议本身都不替项目保证数据库幂等或浏览器完整收齐历史。<a href="https://developer.mozilla.org/en-US/docs/Web/API/WebSocket">WebSocket API 说明</a></p>
+      <p>Vercel 默认路径保留“后端短时 SSE 拉取”，但下游改为浏览器轮询 /api/live：<strong>使用 SSE 作为数据源，不代表浏览器也必须使用 SSE 或 WebSocket。</strong></p>
+      <h2>7. 另外两类 Source</h2>
+      <div class="analytics-table" role="region" aria-label="项目的三类 source" tabindex="0"><table><thead><tr><th>source</th><th>数据从哪里来</th><th>用途</th></tr></thead><tbody>
+        <tr><td>wikipedia</td><td>公开 Wikimedia recentchange SSE。</td><td>真实编辑活动与实时数据链路展示。</td></tr>
+        <tr><td>site</td><td>tracker/rta.js 采集自己网站的活动，发送 /api/collect；路由强制标记为 site。</td><td>第一方访问、点击与参与情况分析。</td></tr>
+        <tr><td>demo</td><td>scripts/simulate.py 生成网站类型事件，发送 /api/events，未指定 source 时使用默认 demo。</td><td>演示与负载测试；不能当作真实 Wikipedia 活动。</td></tr>
+      </tbody></table></div>
+      <h2>面试时可以这样说明</h2>
+      <blockquote><p>I consumed Wikimedia’s publicly available recent-change feed over SSE. Wikimedia uses Kafka internally, but my application integrated through its public HTTP streaming interface.</p></blockquote>
+      <p>也就是：我消费了 Wikimedia 公开的实时变更流；上游使用 Kafka，但我的应用集成的是公开 SSE 接口。</p>
+      <p>继续阅读：<a href="./analytics-architecture.html">Architecture 与完整 data flow</a>。</p>
+      <p class="note">项目代码：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/connectors/wikipedia.py">常驻 connector</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/wikipull.py">按需 pull</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/tracker/rta.js">网站 tracker</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/scripts/simulate.py">模拟器</a>。官方资料核对日期：2026-11-21。</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+</body>
+</html>

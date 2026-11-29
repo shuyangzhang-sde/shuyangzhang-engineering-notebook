@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Redis — Tech Stack — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./book.css?v=code-size-1">
+
+<style>
+.redis-screenshot-notes{margin:28px 0 72px}
+.redis-screenshot-notes h2{margin:42px 0 20px}
+.redis-screenshot-notes .redis-source-pipeline,.redis-screenshot-notes .redis-source-chat{padding:20px;border:1px solid var(--rule,#e5e5e5);border-radius:18px;background:#fff;margin:24px 0}
+.redis-source-pipeline svg{display:block;width:100%;height:auto}
+.redis-source-pipeline svg text{text-anchor:middle;font:26px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#111}
+.redis-source-pipeline svg text[fill]{fill:inherit}
+.redis-source-pipeline svg text[fill="#e92525"]{fill:#e92525}
+.redis-source-pipeline svg text[fill="#12a74d"]{fill:#12a74d}
+.redis-source-pipeline svg .redis-source-bold{font-size:32px;font-weight:650}
+.redis-source-pipeline svg .redis-source-small{font-size:23px}
+.redis-screenshot-notes figcaption{font-size:14px;color:#666;margin-top:16px}
+.redis-source-chat-title{display:flex;align-items:center;gap:12px;padding:0 0 22px;border-bottom:1px solid #ddd;margin-bottom:24px}
+.redis-source-chat-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;margin:16px 0}
+.redis-source-avatar{display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:#f3f4f5;border-radius:10px}
+.redis-source-avatar-b{background:#f0f5ff}.redis-source-avatar-c{background:#eff8f2}
+.redis-source-chat-row .redis-source-sender{margin:0 0 6px;color:#666;font-size:14px}
+.redis-source-chat-row .redis-source-message{margin:0;padding:14px;background:#fcfcfc;border-radius:14px}
+@media(max-width:600px){.redis-screenshot-notes .redis-source-pipeline,.redis-screenshot-notes .redis-source-chat{padding:12px}.redis-source-chat-row{grid-template-columns:34px minmax(0,1fr);gap:8px}.redis-source-avatar{width:34px;height:34px}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Redis</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" aria-current="page" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="./index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html" class="">Tech Stack</a><span>/</span>Redis</p>
+    <h1 id="topic-heading">Redis</h1>
+    <article class="pubsub-notes redis-screenshot-notes" id="redis-screenshot-notes" lang="zh-CN" aria-label="Redis 在项目中的作用">
+      <p>在你的 <strong>Real-time Analytics Dashboard</strong> 项目中，Redis 最核心的作用不是存储数据，而是作为一个 <strong>Message Broker（消息中间件）</strong>，解决多个 Backend Workers 之间的信息共享问题。</p>
+      <h2>1. Redis 在整个项目中的位置</h2>
+      <figure class="redis-source-pipeline">
+        <svg viewBox="0 0 900 830" role="img" aria-label="Event Producer 通过 HTTP 到 Worker A，写入 PostgreSQL 并 Publish 到 Redis Pub/Sub，再广播到三个 Worker，通过 WebSocket 发送到各自的 Browser。">
+          <defs><marker id="redis-source-black" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#111"/></marker><marker id="redis-source-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3f80ff"/></marker><marker id="redis-source-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#e92525"/></marker></defs>
+          <rect x="235" y="20" width="430" height="90" rx="16" fill="#f2f3f5" stroke="#68798e" stroke-width="2.5"/>
+          <text x="450" y="58" class="redis-source-bold">Event Producer</text><text x="450" y="91">Wikipedia / Website</text>
+          <path d="M450 110V175" fill="none" stroke="#111" stroke-width="3.5" marker-end="url(#redis-source-black)"/>
+          <text x="510" y="151">HTTP</text>
+          <rect x="275" y="180" width="350" height="90" rx="16" fill="#f1f5ff" stroke="#3f80ff" stroke-width="2.5"/>
+          <text x="450" y="235">Worker A</text>
+          <path d="M275 224H175V325" fill="none" stroke="#3f80ff" stroke-width="4" marker-end="url(#redis-source-blue)"/>
+          <path d="M500 270V325" fill="none" stroke="#e92525" stroke-width="4" marker-end="url(#redis-source-red)"/>
+          <text x="568" y="307" fill="#e92525">Publish</text>
+          <rect x="30" y="330" width="290" height="125" rx="16" fill="#f1f5ff" stroke="#3f80ff" stroke-width="2.5"/>
+          <text x="175" y="380" class="redis-source-bold">PostgreSQL</text><text x="175" y="423">永久保存数据</text>
+          <rect x="350" y="330" width="520" height="125" rx="16" fill="#fceff0" stroke="#e92525" stroke-width="4"/>
+          <text x="610" y="380" class="redis-source-bold">Redis Pub/Sub</text><text x="610" y="423" fill="#e92525">跨 Worker 广播消息</text>
+          <path d="M610 455V515H160V565" fill="none" stroke="#e92525" stroke-width="3.5" marker-end="url(#redis-source-red)"/>
+          <path d="M450 515V565" fill="none" stroke="#e92525" stroke-width="3.5" marker-end="url(#redis-source-red)"/>
+          <path d="M740 515V565" fill="none" stroke="#e92525" stroke-width="3.5" marker-end="url(#redis-source-red)"/>
+          <rect x="35" y="575" width="250" height="75" rx="13" fill="#eff6ff" stroke="#3f80ff" stroke-width="2.5"/>
+          <rect x="325" y="575" width="250" height="75" rx="13" fill="#eff6ff" stroke="#3f80ff" stroke-width="2.5"/>
+          <rect x="615" y="575" width="250" height="75" rx="13" fill="#eff6ff" stroke="#3f80ff" stroke-width="2.5"/>
+          <text x="160" y="621">Worker A</text><text x="450" y="621">Worker B</text><text x="740" y="621">Worker C</text>
+          <g stroke="#12a74d" stroke-width="3.5"><line x1="160" y1="650" x2="160" y2="715"/><line x1="450" y1="650" x2="450" y2="715"/><line x1="740" y1="650" x2="740" y2="715"/></g>
+          <text x="160" y="691" fill="#12a74d" class="redis-source-small">WebSocket</text><text x="450" y="691" fill="#12a74d" class="redis-source-small">WebSocket</text><text x="740" y="691" fill="#12a74d" class="redis-source-small">WebSocket</text>
+          <rect x="35" y="720" width="250" height="72" rx="13" fill="#eff9f2" stroke="#12a74d" stroke-width="2.5"/>
+          <rect x="325" y="720" width="250" height="72" rx="13" fill="#eff9f2" stroke="#12a74d" stroke-width="2.5"/>
+          <rect x="615" y="720" width="250" height="72" rx="13" fill="#eff9f2" stroke="#12a74d" stroke-width="2.5"/>
+          <text x="160" y="765">Browser 1</text><text x="450" y="765">Browser 2</text><text x="740" y="765">Browser 3</text>
+        </svg>
+        <figcaption>Redis 位于 Backend Workers 之间，而不是直接与 Browser 通信。</figcaption>
+      </figure>
+      <h2>2. 为什么有了 PostgreSQL，还需要 Redis?</h2>
+      <p>假设 Wikipedia 刚刚产生了一条新的 Edit Event，Worker A 收到这个 Event，并将其保存到 PostgreSQL。</p>
+      <p>但是 Worker B 和 Worker C 怎么知道数据库里面有了新数据?</p>
+      <p><strong>数据已经被保存，不代表其他 Worker 已经被通知。</strong></p>
+      <p>如果没有 Redis，其他 Worker 可以通过不断查询 PostgreSQL 来检查是否有新数据，但这会增加数据库的查询压力，也可能产生延迟。</p>
+      <p>有了 Redis，Worker A 可以主动发布消息，让其他订阅中的 Worker 实时收到新 Event。</p>
+      <div class="analytics-table"><table><thead><tr><th></th><th>PostgreSQL</th><th>Redis Pub/Sub</th></tr></thead><tbody>
+        <tr><td>核心职责</td><td>Data Storage</td><td>Message Distribution</td></tr>
+        <tr><td>中文</td><td>数据存储</td><td>消息分发</td></tr>
+        <tr><td>解决的问题</td><td>如何保存数据</td><td>如何通知其他 Worker</td></tr>
+        <tr><td>数据持久化</td><td>是</td><td>Pub/Sub 消息不持久化</td></tr>
+        <tr><td>项目用途</td><td>历史数据、统计分析</td><td>实时更新通知</td></tr>
+      </tbody></table></div>
+      <h2>3. 可以把 Redis 理解成一个 Worker 群聊</h2>
+      <figure class="redis-source-chat">
+        <div class="redis-source-chat-title"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 3h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 1-2Z M13 17v2a2 2 0 0 0 2 2h5l5 5V13a2 2 0 0 0-2-2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Redis Channel: analytics:events</strong></div>
+        <div class="redis-source-chat-row"><span class="redis-source-avatar">A</span><div><p class="redis-source-sender">Worker A · Publisher</p><p class="redis-source-message">我刚刚收到了一个新的 Wikipedia Event，这是数据内容。</p></div></div>
+        <div class="redis-source-chat-row"><span class="redis-source-avatar redis-source-avatar-b">B</span><div><p class="redis-source-sender">Worker B · Subscriber</p><p class="redis-source-message">收到！我的 Browser 正在查看 Wikipedia，我会通过 WebSocket 推送给它。</p></div></div>
+        <div class="redis-source-chat-row"><span class="redis-source-avatar redis-source-avatar-c">C</span><div><p class="redis-source-sender">Worker C · Subscriber</p><p class="redis-source-message">收到！但是我的 Browser 只关注 Website，所以不需要推送。</p></div></div>
+        <figcaption>概念示意：所有订阅中的 Worker 都能收到消息，但各自决定是否向自己的 Browser 推送。</figcaption>
+      </figure>
+      <p>这个群聊就是 Redis Channel，而加入群聊的过程就是 Subscribe，发送消息的过程就是 Publish。</p>
+      <p>不过，与普通群聊不同，Redis Pub/Sub 不保存聊天历史供离线订阅者重新读取。</p>
+      <h2>4. Redis 和其他技术的分工</h2>
+      <div class="analytics-table"><table><thead><tr><th>技术</th><th>你可以怎么理解</th></tr></thead><tbody>
+        <tr><td>HTTP</td><td>Producer 与 Backend 之间的数据传递</td></tr>
+        <tr><td>PostgreSQL</td><td>数据的持久化存储</td></tr>
+        <tr><td><strong>Redis Pub/Sub</strong></td><td><strong>Backend Workers 之间的消息传递</strong></td></tr>
+        <tr><td>WebSocket</td><td>Backend Worker 与 Browser 之间的实时数据传递</td></tr>
+        <tr><td>Kubernetes</td><td>管理多个 Backend 实例</td></tr>
+        <tr><td>HPA</td><td>动态调整 Backend Pod 的数量</td></tr>
+      </tbody></table></div>
+      <h2>5. 面试时怎么表达?</h2>
+      <blockquote><p>In my project, Redis acts as a message broker between backend workers. Since each worker maintains its own WebSocket connections, I use Redis Pub/Sub to distribute incoming events across backend instances. Each worker then filters the events and forwards relevant updates to its connected clients.</p></blockquote>
+      <p>记住一个最核心的区别:</p>
+      <p><strong>Redis: Backend-to-Backend Communication</strong></p>
+      <p><strong>WebSocket: Backend-to-Frontend Communication</strong></p>
+      <p>Redis 让多个独立运行的 Backend Workers 能够共享实时 Event，而 WebSocket 负责把这些 Event 最终送到用户的浏览器。</p>
+    </article>
+
+    <p id="redis-implementation"><a href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a>：查看项目中 Redis 的数据结构、TTL、统计读取路径和故障边界。</p>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="./book.js?v=sql-colors-3"></script>
+</body>
+</html>
