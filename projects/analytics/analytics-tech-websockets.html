@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>WebSockets &amp; flask-sock — Tech Stack — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">WebSockets &amp; flask-sock</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" aria-current="page" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html" class="">Tech Stack</a><span>/</span>WebSockets &amp; flask-sock</p>
+    <h1 id="topic-heading">WebSockets &amp; flask-sock</h1>
+    <p>Push live updates to connected browsers, with gevent and Gunicorn running the backend.</p>
+    <article class="pubsub-notes" id="websocket-multi-pod" lang="zh-CN" aria-labelledby="websocket-multi-pod-heading">
+      <h2 class="block-heading" id="websocket-multi-pod-heading">建议下一步理解 <strong>WebSocket 连接如何在多个 Pod 之间工作，以及扩缩容时会发生什么。</strong></h2>
+      <p>你已经掌握了两条数据路径：</p>
+      <ul>
+        <li>Redis Pub/Sub：新事件如何广播出去。</li>
+        <li>PostgreSQL rollup：历史统计如何快速查询。</li>
+      </ul>
+      <p>接下来可以把它们放到多个后端实例中思考：</p>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">Plain text</p>
+        <pre><code>   Redis Pub/Sub
+    ↙        ↘
+ Pod A      Pod B
+   ↓          ↓
+浏览器 1    浏览器 2</code></pre>
+      </div>
+      <p>重点理解三个问题：</p>
+      <ol>
+        <li><strong>连接属于谁?</strong>
+          <p>每条 WebSocket 连接由某个 Pod 内的 worker 持有。每个启用 WebSocket 的 worker 独立订阅 Redis，再发送给自己持有的连接；不是每个 Pod 或每个浏览器仅建一份共享订阅。</p>
+        </li>
+        <li><strong>扩容后，旧连接会自动搬过去吗?</strong>
+          <p>不会。已有连接留在原来的 Pod，新建连接才有机会分配到新增 Pod。所以增加 Pod 不代表现有连接立即均匀分布。</p>
+        </li>
+        <li><strong>缩容删除 Pod 时怎么办?</strong>
+          <p>该 Pod 退出时，其 worker 持有的连接最终断开。前端使用指数退避与随机抖动重连；已有连接不会迁移，重连也不会自动重放断线期间的事件。</p>
+        </li>
+      </ol>
+      <p>结合代码，按这个顺序读：</p>
+      <p><a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">hub.py</a> 的连接注册与消息分发 → <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js">useLiveStream.js</a> 的断线重连 → <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/k8s/20-backend.yaml">Kubernetes 后端配置</a> 的扩缩容与退出策略。</p>
+      <p>这一步会帮你理解：<strong>服务能水平扩容，并不意味着长连接会自动迁移，也不意味着缩容完全没有中断。</strong></p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="websocket-scaling" lang="zh-CN" aria-labelledby="websocket-scaling-heading">
+      <h2 class="block-heading" id="websocket-scaling-heading">接下来我们学习 <strong>WebSocket 在多个 Kubernetes Pod 之间如何工作，以及扩容（Scale Up）和缩容（Scale Down）时会发生什么。</strong></h2>
+      <p>这部分是 Backend System Design 中很重要的概念，尤其是构建实时 Dashboard 的时候。</p>
+      <h3>1. 首先，WebSocket 连接属于哪个 Pod?</h3>
+      <p>假设你的 Backend 运行在 Kubernetes 中，有两个 Pod：</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/websocket-pod-connections.svg" width="1024" height="650" alt="Load Balancer 将 WebSocket #1 分配给 Pod A，连接浏览器 1；将 WebSocket #2 分配给 Pod B，连接浏览器 2。" loading="lazy" decoding="async"></figure>
+      <p>当浏览器 1 建立 WebSocket 连接时：</p>
+      <ol>
+        <li>浏览器向 Backend 发送连接请求。</li>
+        <li>Load Balancer 将请求转发给 Pod A。</li>
+        <li>Pod A 建立 WebSocket 连接。</li>
+        <li><strong>这个连接会一直保持在 Pod A 上，直到断开。</strong></li>
+      </ol>
+      <p>浏览器 2 则可能被分配到 Pod B。</p>
+      <p>这里最重要的是：</p>
+      <p><strong>Load Balancer 通常只负责分配最初的 WebSocket 连接，不会把一条已经建立的连接随意迁移到其他 Pod。</strong></p>
+      <h4>每个 worker 如何订阅 Redis?</h4>
+      <p><code>create_app()</code> 在 <code>cfg.REALTIME == "ws" and r() is not None</code> 时创建 <code>Hub(cfg)</code>、调用 <code>hub.start()</code> 并注册 /ws。这里只判断 Redis 客户端对象是否存在，不代表 Redis 服务已经连通；未启用 WebSocket 时，/api/config 返回 poll。</p>
+      <p><code>gunicorn.conf.py</code> 使用 gevent，<code>WEB_CONCURRENCY</code> 默认 2。当前启动方式没有开启 preload_app，worker 各自加载应用，因此默认每个 Pod 有两个 Hub、两份独立的 Redis 订阅与队列。图中按 Pod 画框，是对 worker 层的简化。</p>
+      <ol><li><code>Hub.start()</code> 在该 Hub 内只启动一次，创建 _listen、_flush、_stats_tick 三个后台线程。</li><li><code>_listen()</code> 调用 <code>r().pubsub(ignore_subscribe_messages=True)</code>，然后 <code>ps.subscribe(cfg.EVENTS_CHANNEL)</code>；默认频道是 <code>analytics:events</code>。</li><li>各 worker 订阅同一频道，各自收到发布消息，写入自己的 inbox；这是广播，不是多个 worker 竞争领取一条消息。</li><li><code>_flush()</code> 默认按 10 ms 窗口合并，按 source 分组，只向该 worker 内订阅相应 source 或 * 的连接投递。浏览器的 source 过滤发生在本地分发层，Redis 仍订阅同一个频道。</li></ol>
+      <p>监听发生异常时，_listen 会记录 warning，等待 <code>time.sleep(1)</code> 后重新创建 Pub/Sub 对象并订阅；这是固定间隔重试，不是浏览器的指数退避。重新订阅不会补发断开期间的消息。没有客户端时，_flush 也会取出并跳过批次，不为未来连接保留历史。</p>
+      <h3>2. 如果扩容：从 2 个 Pod 变成 3 个</h3>
+      <p>假设 Dashboard 用户越来越多，Kubernetes 决定增加一个 Pod C。</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/websocket-scale-up.svg" width="1024" height="450" alt="Load Balancer 连接 Pod A、Pod B 和新增的 Pod C。已有连接不迁移，新连接可能进入 Pod C。" loading="lazy" decoding="async"></figure>
+      <p>扩容之后：</p>
+      <ul>
+        <li>浏览器 1 仍然连接 Pod A。</li>
+        <li>浏览器 2 仍然连接 Pod B。</li>
+        <li>新打开的浏览器 3 可能连接 Pod C。</li>
+      </ul>
+      <p><strong>问题：Pod C 如何知道有新事件?</strong></p>
+      <p>答案就是我们刚才学习的 Redis Pub/Sub!</p>
+      <p>Pod C 的各个 worker 加载应用后独立订阅 Redis 的事件频道；订阅建立后，收到后续发布的新事件，再通知连接到自己的浏览器。新连接有机会分配到新 Pod / worker，但没有代码主动迁移或重新均衡旧连接，也不保证新连接平均分布。</p>
+      <p>注意：Pod C 加入前已经发布的 Pub/Sub 消息不会自动补发。</p>
+      <h3>3. 如果缩容：从 3 个 Pod 变成 2 个</h3>
+      <p>现在用户减少，Kubernetes 决定删除 Pod B。</p>
+      <p>这时候会发生什么?</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/websocket-scale-down.svg" width="1024" height="450" alt="Pod B 终止后浏览器 2 的连接断开，然后重新连接到 Pod A 或 C。" loading="lazy" decoding="async"></figure>
+      <p>通常会经历：</p>
+      <ol>
+        <li>Kubernetes 决定终止 Pod B。</li>
+        <li>Pod B 开始退出，新连接不应再被分配给它。</li>
+        <li>Pod B 上的 WebSocket 连接最终断开。</li>
+        <li>浏览器检测到断线。</li>
+        <li>浏览器自动重连，Load Balancer 将新连接分配到仍然可用的 Pod。</li>
+      </ol>
+      <h4>项目当前的扩缩容与退出配置</h4>
+      <div class="analytics-table" role="region" aria-label="Kubernetes 扩缩容与连接退出配置" tabindex="0"><table><thead><tr><th>配置</th><th>当前值</th><th>对连接的含义</th></tr></thead><tbody>
+        <tr><td>Deployment / HPA</td><td>初始 replicas=2；HPA min=2、max=10，CPU 目标 65%、内存目标 75%。</td><td>按资源利用率调节 Pod 数，不按 WebSocket 数量主动搬迁连接。</td></tr>
+        <tr><td>扩容策略</td><td>稳定窗口 0；每 30 秒允许按 100% 策略增加副本。</td><td>这是策略上限，不是每 30 秒必定翻倍；实际取决于指标和集群条件。</td></tr>
+        <tr><td>缩容策略</td><td>稳定窗口 300 秒；每 60 秒最多减少 1 个 Pod。</td><td>减缓连接集中断开，但不提供无损迁移。</td></tr>
+        <tr><td>Pod 退出</td><td>preStop 执行 sleep 5；terminationGracePeriodSeconds=30；Gunicorn graceful_timeout=20。</td><td>5 秒等待给入口移除终止 Pod 留出传播时间，退出宽限包含 preStop；不会无限等待长连接，worker 结束时连接仍会断开。</td></tr>
+        <tr><td>滚动更新与 PDB</td><td>maxUnavailable=0、maxSurge=1；PDB minAvailable=1。</td><td>帮助保持服务副本可用；PDB 约束适用的驱逐场景，不能保证缩容或更新中的每条 WebSocket 不中断。</td></tr>
+      </tbody></table></div>
+      <p>Ingress 把 /ws 路由到 backend Service，配置读写超时各 3600 秒；没有为旧连接实现迁移，也没有显式配置 sticky-session。已有连接由原 worker 持有，新的握手再由入口与后端分配；单个 worker 重启也会中断它持有的连接。</p>
+      <h4>前端实际的断线重连与退避</h4>
+      <p><code>useLiveStream.js</code> 的 WebSocket 分支实现如下；这替换了之前“固定等待 2 秒”的教学示例：</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">useLiveStream.js · 实际重连逻辑</p><pre><code class="language-javascript">ws.onopen = () =&gt; {
+  retry = 0;
+  setStatus("live");
+};
+ws.onclose = () =&gt; {
+  if (closed) return;
+  setStatus("reconnecting");
+  const delay = Math.min(30_000, 500 * 2 ** retry++) * (0.5 + Math.random());
+  timer = setTimeout(connectWs, delay);
+};
+ws.onerror = () =&gt; ws.close();</code></pre></div>
+      <p>retry 从 0 开始，基数依次为 500、1,000、2,000、4,000、8,000、16,000、30,000 ms，之后保持 30,000 ms。再乘以 [0.5, 1.5) 的随机系数：第一次等待约 250–750 ms，封顶阶段约 15–45 秒。<strong>30 秒限制的是抖动前的基数，不是最终等待时间。</strong></p>
+      <p>每次 onopen 都立即把 retry 清零，所以连接即使刚连上就再次断开，也会从第一档开始。代码没有最大重试次数；effect 清理时设置 closed=true、清除计时器并关闭连接，避免离开页面或切换 source 后旧连接继续重试。ws.onerror 通过 close 进入相同流程，没有另一套独立重试。</p>
+      <h4>重新连上后，哪些数据会恢复?</h4>
+      <div class="analytics-table" role="region" aria-label="WebSocket 重连后的数据恢复范围" tabindex="0"><table><thead><tr><th>数据或状态</th><th>当前代码行为</th><th>限制</th></tr></thead><tbody>
+        <tr><td>传输连接</td><td>重新创建同一 source 的 WebSocket；onopen 设置 live，服务端重新注册 Client。</td><td>新连接不继承原 worker 的队列或 dropped；live 只表示连接打开，不表示历史已追平。</td></tr>
+        <tr><td>总览 KPI summaries</td><td>服务端直接发送 hello，其中含 stats.all_summaries()；之后约每秒发送 stats。前端放入缓冲区，在约 250 ms 提交循环中覆盖 summaries。</td><td>是最新汇总状态，不是缺失事件的历史重放；数据正确性仍取决于后端统计来源。</td></tr>
+        <tr><td>breakdown / dims</td><td>独立的 source effect 初始化并每 60 秒执行 seedAggregates()，成功后覆盖本地聚合。</td><td>onopen 不调用它，不会因重连立即触发；有 Redis 时 dims 读取 Redis。快照与并行实时事件也没有共享版本边界。</td></tr>
+        <tr><td>趋势图 timeseries / 最近事件 feed</td><td>仅在初始化或 source 变化时 REST 加载；之后使用收到的实时事件更新。</td><td>重连不会重新执行初始化 effect；断线期间漏掉的事件不会自动补齐。</td></tr>
+        <tr><td>原始事件历史</td><td>Redis 订阅恢复后只接收后续发布的消息。</td><td>WebSocket 没有恢复游标、事件序号、ACK 或 Replay 协议，无法保证无缺口或无重复。</td></tr>
+      </tbody></table></div>
+      <p>这是 WebSocket 模式的行为。前端依据 /api/config 选择 ws 或 poll，WebSocket 连接失败不会自动切换到轮询。Vercel 默认使用 poll，轮询有自己的 cursor 与失败退避，不能把它当成 WebSocket 重连后的补发机制。</p>
+      <h3>4. 把整个项目的设计串起来</h3>
+      <div class="analytics-table" role="region" aria-label="Component 与 Responsibility" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Component</th><th scope="col">Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td>Kubernetes</td><td>管理 Backend Pods，进行扩缩容</td></tr>
+            <tr><td>Load Balancer</td><td>将新的 WebSocket 连接分配给 Pod</td></tr>
+            <tr><td>Redis Pub/Sub</td><td>将新事件广播到各个已订阅的 worker，再本地分发</td></tr>
+            <tr><td>WebSocket</td><td>将实时事件发送给浏览器</td></tr>
+            <tr><td>PostgreSQL Raw Table</td><td>持久化原始事件</td></tr>
+            <tr><td>PostgreSQL Rollup</td><td>快速查询历史统计</td></tr>
+            <tr><td>Frontend Reconnection</td><td>Pod 退出或网络中断后重新连接</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>需要特别注意：<strong>Redis Pub/Sub 不会保存离线期间的消息。</strong> 当前重连只恢复连接和后续实时流，配合 hello / stats 与周期性部分聚合刷新；完整事件补齐仍需要另行设计。详见 <a href="#snapshot-reconciliation-heading">Snapshot reconciliation</a> 的实际刷新范围。</p>
+      <h3>5. 检查你是否理解</h3>
+      <form class="websocket-quiz" aria-labelledby="websocket-quiz-question">
+        <p>假设浏览器 1 已经连接到 Pod A。</p>
+        <p>Kubernetes 新增了 Pod C。</p>
+        <fieldset>
+          <legend id="websocket-quiz-question">浏览器 1 的 WebSocket 连接会发生什么变化?</legend>
+          <label><input type="radio" name="pod-connection" value="a"> <span>A. 自动迁移到新的 Pod C</span></label>
+          <label><input type="radio" name="pod-connection" value="b" checked> <span>B. 仍然保持连接 Pod A</span></label>
+          <label><input type="radio" name="pod-connection" value="c"> <span>C. 立即断开并重新连接</span></label>
+        </fieldset>
+        <p class="websocket-quiz-feedback" role="status" aria-live="polite">正确！新增 Pod 不会自动迁移已有 WebSocket 连接。</p>
+      </form>
+      <p>这部分如果你理解了，就已经掌握了一个非常重要的 System Design 概念：<strong>Scaling Stateful Connections Across Stateless Backend Instances</strong>（在可水平扩展的后端实例之间管理有状态连接）。</p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">create_app() 与 /ws</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">Hub 的 worker 订阅与分发</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/gunicorn.conf.py">Gunicorn 默认值</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/k8s/20-backend.yaml">HPA 与退出策略</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/k8s/40-ingress.yaml">Ingress</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js">前端重连与初始化</a>。</p>
+    </article>
+    <article class="pubsub-notes" id="websocket-backpressure" lang="zh-CN" aria-labelledby="websocket-backpressure-heading">
+      <h2 class="block-heading" id="websocket-backpressure-heading">建议下一步理解 <strong>背压（backpressure）与慢客户端处理</strong>：当事件到达的速度超过浏览器接收的速度，系统怎么办?</h2>
+      <p>你已经理解正常情况下事件怎么流动，现在可以看“来不及处理”时的行为：</p>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">Plain text</p>
+        <pre><code>Redis Pub/Sub → worker 的 Hub inbox（10,000 条消息）
+             → _flush() 合并并按 source 分组
+             → 每连接 Client.q（256 个待发送帧）→ WebSocket → 浏览器</code></pre>
+      </div>
+      <p>你的项目在 <code>hub.py</code> 中给每个客户端设置了<strong>最多 256 个消息帧的队列</strong>：</p>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">Python</p>
+        <pre><code class="language-python">def offer(self, frame):
+    try:
+        self.q.put_nowait(frame)
+    except queue.Full:
+        self.dropped += 1</code></pre>
+      </div>
+      <p>上游还有一层共享队列：每个 worker 的 <code>Hub.inbox</code> 容量为 <strong>10,000 条 Redis 消息</strong>。两层都使用 <code>put_nowait()</code>；满时丢弃新来的内容，不等待空位。丢弃不会通知浏览器，当前也没有缺口检测或自动重放。</p>
+      <p>这段设计可以围绕三个问题理解：</p>
+      <ol>
+        <li><strong>为什么每个客户端有独立队列?</strong>
+          <p>把广播和实际发送解耦，让一个慢客户端不会拖住其他客户端。</p>
+        </li>
+        <li><strong>为什么限制队列大小?</strong>
+          <p>如果消息持续积压，无限队列会不断消耗服务器内存。有界队列限制单个客户端的积压量。</p>
+        </li>
+        <li><strong>队列满了为什么丢帧？代价是什么？</strong>
+          <p>当前实现丢弃新来的消息帧，优先维持服务运行。代价是该浏览器可能漏掉实时事件，影响它在本地累加的图表和统计；数据库写入不受这个客户端丢帧影响。</p>
+        </li>
+      </ol>
+      <p>接着可以研究一个很有价值的问题：<strong>浏览器漏了实时事件后，怎样用 REST 快照或游标补齐？</strong> 这会把你已经理解的实时广播、数据库聚合和连接重连串起来。</p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="backpressure-guide" lang="zh-CN" aria-labelledby="backpressure-guide-heading">
+      <h2 class="block-heading" id="backpressure-guide-heading">这张图是在讲一个非常重要的 Backend System Design 概念：<strong>Backpressure（背压）</strong>。</h2>
+      <p>我们刚才学习了 Redis Pub/Sub、WebSocket 和多个 Pod 之间如何传递实时事件。</p>
+      <p>现在需要考虑一个新的问题：</p>
+      <p><strong>如果服务器每秒产生 100 条消息，但是浏览器每秒只能接收 20 条，剩下的消息怎么办?</strong></p>
+      <h3>1. 什么是 Backpressure?</h3>
+      <p>当上游产生数据快于下游处理时，会出现积压压力。严格说，<strong>背压是把下游处理能力反馈给上游、让上游减速的机制</strong>。本项目主要采用有界缓冲和满时丢弃来处理过载，没有因为队列满而让采集器减速。</p>
+      <p>这里讨论的是后端发送链路。服务端没有接收浏览器业务处理完成的 ACK；前端渲染慢不一定立即让服务端队列积满，网络或发送受阻、生产快于发送等情况才会让待发送队列增长。</p>
+      <p>在你的 Wikipedia Dashboard 项目中：</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/backpressure-pipeline.svg" width="1024" height="560" alt="Wikipedia Events 持续产生新事件，进入最多 256 帧的 Client Queue，再通过 WebSocket 发送给 Browser。客户端慢时队列积满，丢弃新帧。" loading="lazy" decoding="async"></figure>
+      <p>上图只突出客户端队列，是简化图；完整路径还包括 Redis 订阅后的 Hub inbox。容量单位是消息或帧数，不是事件数或字节数；一个消息或帧可以包含多条事件，所以这些上限并不等于固定的内存字节上限。</p>
+      <h4>两层队列的实际容量和丢弃范围</h4>
+      <div class="analytics-table" role="region" aria-label="Hub inbox 与客户端队列的容量和满队列行为" tabindex="0"><table><thead><tr><th>队列</th><th>容量与内容</th><th>满时行为</th><th>影响范围</th></tr></thead><tbody>
+        <tr><td><code>Hub.inbox</code></td><td>每个 worker 的 Hub 一份，<code>queue.Queue(maxsize=10000)</code>；每项是 Redis Pub/Sub 的 <code>msg["data"]</code>，通常是一批事件的 JSON。</td><td><code>_listen()</code> 捕获 <code>queue.Full</code> 后直接 <code>pass</code>，丢弃新消息，保留已排队内容；没有丢弃计数或日志。</td><td>这批事件无法进入该 worker 后续的分发，可能影响该 worker 内所有订阅相关 source 的连接；其他 worker 独立订阅、独立排队。</td></tr>
+        <tr><td><code>Client.q</code></td><td>每个 WebSocket 连接独立一份，默认 <code>maxsize=256</code>；register() 使用默认值，没有容量环境变量。保存序列化后的待发送帧，含 events 与 stats。</td><td><code>offer()</code> 捕获 <code>queue.Full</code> 后丢弃新帧，<code>self.dropped += 1</code>；不移除旧帧、不阻塞等待、不主动断开连接。</td><td>只丢弃发往这个连接的帧；一个慢连接满队列不会让其他连接等待它腾空。</td></tr>
+      </tbody></table></div>
+      <p><code>Client</code> 构造函数允许直接传入其他 maxsize，但当前 <code>Hub.register()</code> 调用的是 <code>Client(source)</code>，因此实际使用 256。Hub inbox 的 10,000 则直接写在构造函数中；两者都不是按浏览器动态调节的容量。</p>
+      <p><code>_flush()</code> 从 inbox 取出 Redis 消息，按 <code>BROADCAST_WINDOW_MS</code> 合并，默认窗口为 10 ms，再按 source 序列化事件帧；订阅 <code>*</code> 的连接接收合并的全部 source。成功运行时，<code>_stats_tick()</code> 约每秒也会向客户端队列投递 stats，因此 stats 与 events 共享这 256 个位置。</p>
+      <p>WebSocket 发送循环先 <code>client.q.get()</code> 再 <code>conn.send(frame)</code>。正在发送的帧已从队列移除，不占这 256 个待发送位置；底层网络缓冲也不包含在该容量中。hello 直接发送；队列等待超时产生的 ping 也直接发送，二者不经过 Client.q。</p>
+
+      <h3>2. 为什么每个浏览器需要独立的 Queue?</h3>
+      <p>假设你有两个浏览器：</p>
+      <ul>
+        <li>浏览器 A：网络很好，处理速度快。</li>
+        <li>浏览器 B：网络很慢，处理速度慢。</li>
+      </ul>
+      <p>如果两个浏览器共用一个发送队列，慢客户端可能拖延其他客户端的消息处理。</p>
+      <p>所以你这个项目为每个客户端设置了自己的 Queue。</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/backpressure-client-queues.svg" width="1024" height="260" alt="浏览器 A（快）的 Queue 为 3/256，正常处理；浏览器 B（慢）的 Queue 为 256/256，已满，开始丢帧。" loading="lazy" decoding="async"></figure>
+      <p>即使浏览器 B 的 Queue 满了，浏览器 A 仍可以正常接收消息。</p>
+      <p>这叫 <strong>Slow Client Isolation（慢客户端隔离）</strong>。</p>
+      <h3>3. 看懂你项目中的 Python 代码</h3>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">Python</p>
+        <pre><code class="language-python">def offer(self, frame):
+    try:
+        self.q.put_nowait(frame)
+    except queue.Full:
+        self.dropped += 1</code></pre>
+      </div>
+      <p>逐行理解：</p>
+      <div class="analytics-table" role="region" aria-label="Python 代码逐行理解" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Code</th><th scope="col">意思</th></tr></thead>
+          <tbody>
+            <tr><td><code>def offer(self, frame)</code></td><td>尝试把新的消息帧交给客户端队列</td></tr>
+            <tr><td><code>try:</code></td><td>尝试执行下面的操作</td></tr>
+            <tr><td><code>self.q.put_nowait(frame)</code></td><td>立即放入队列，不等待空位</td></tr>
+            <tr><td><code>except queue.Full:</code></td><td>如果队列已满</td></tr>
+            <tr><td><code>self.dropped += 1</code></td><td>丢弃本次新消息，并将丢弃计数加 1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>其中最重要的是：</p>
+      <p><strong><code>put_nowait()</code> = Put into queue without waiting.</strong></p>
+      <p>因此，即使浏览器 B 的 Queue 满了，消息分发逻辑也不需要停下来等待它。</p>
+      <h3>4. 为什么宁愿丢掉一些消息?</h3>
+      <p>因为你这个项目是 <strong>Real-time Dashboard</strong>。</p>
+      <p>例如 Wikipedia 每秒可能有很多编辑事件。</p>
+      <p>如果某个浏览器处理得太慢，你有两个选择：</p>
+      <div class="analytics-table" role="region" aria-label="慢客户端处理方案" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">方案</th><th scope="col">结果</th></tr></thead>
+          <tbody>
+            <tr><td>一直等待慢浏览器</td><td>可能造成消息积压，影响系统吞吐量</td></tr>
+            <tr><td>丢弃部分实时消息</td><td>浏览器可能漏掉事件，但服务可以继续运行</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>当前代码采用第二种策略，称为 <strong>Drop on Full（队列满时丢弃新内容）</strong>。它保留队列里的旧内容，因此限制积压数量，但不保证客户端总能看到最新事件。</p>
+      <p>要注意：这里丢弃的是发往这个浏览器的消息帧，不代表 PostgreSQL 中已经成功保存的原始事件被删除。</p>
+      <h3>5. 丢帧会通知浏览器吗？当前怎样恢复?</h3>
+      <p><strong>不会通知。</strong><code>Client.dropped</code> 只保存在服务端客户端对象内存中，没有写入 events、stats、hello 或 ping 消息，也没有暴露为 Prometheus 指标。Hub inbox 丢弃则连这个内存计数都没有。</p>
+      <p>事件帧只有 <code>kind</code>、<code>events</code> 和 <code>sent_at</code>；没有连续事件序号、缺口标记或丢帧通知。<code>sent_at</code> 是发送端时间戳，不能用来判断中间漏了多少事件。当前前端 onmessage 只处理 events，以及 stats / hello，不包含丢帧检测分支。</p>
+      <p>所以队列已丢帧时，连接仍可能保持打开，页面状态也可能仍显示 live。只有发送异常等导致连接结束后，前端才按断线逻辑重连；“队列满”本身不会触发重连、REST 重取或历史重放。</p>
+      <p>当前已经有的补偿是 <code>useLiveStream.js</code> 每 60 秒调用 <code>seedAggregates()</code>，重新请求 breakdown 与 dims 并覆盖本地聚合。它是定时刷新，不是丢帧通知触发的恢复；有 Redis 时 dims 仍来自 Redis。</p>
+      <p>timeseries 和 feed 不在这轮每分钟重新请求的范围内。初始化或数据源变化会加载它们，但断线重连不会自动重取。因此不能说当前丢帧后整张 Dashboard 或每一条原始事件都会自动恢复。</p>
+      <p>两层队列的丢弃发生在数据库提交之后，不会删除或回滚 PostgreSQL 已保存的原始记录与 Rollup。Redis Pub/Sub 不保存错过的历史消息，重新订阅也不会自动补发；完整恢复还需要另行设计缺口通知、快照边界或历史查询 / Replay 机制。</p>
+      <p>详见后面的 <a href="#snapshot-reconciliation-heading">Snapshot reconciliation</a>，其中区分了当前已实现的定时校准与尚未实现的完整恢复。</p>
+      <h3>6. 一个交互小问题</h3>
+      <form class="websocket-quiz" aria-labelledby="backpressure-quiz-question">
+        <p>假设浏览器 B 的 Queue 已经有 256 条消息帧，现在又来了 1 条新消息。</p>
+        <fieldset>
+          <legend id="backpressure-quiz-question">根据你项目里的 <code>put_nowait()</code> 代码，会发生什么?</legend>
+          <label><input type="radio" name="queue-overflow" value="a"> <span>A. 等待浏览器 B 处理完旧消息</span></label>
+          <label><input type="radio" name="queue-overflow" value="b" checked> <span>B. 丢弃这条新消息，并把 dropped 加 1</span></label>
+          <label><input type="radio" name="queue-overflow" value="c"> <span>C. 删除 PostgreSQL 里的旧事件</span></label>
+        </fieldset>
+        <p class="websocket-quiz-feedback" role="status" aria-live="polite">正确！队列满时直接丢弃新帧，不阻塞消息分发。</p>
+      </form>
+      <p><strong>这部分最重要的 System Design 思想：</strong></p>
+      <blockquote><p>A slow client should not slow down the entire system.</p></blockquote>
+      <p>一个慢客户端不应该拖慢整个系统。</p>
+      <p>当前链路是 <strong>Redis Pub/Sub → worker Hub inbox → 合并分组 → Per-Client Queue → WebSocket</strong>；有界队列负责限制积压，前端定时快照负责校准部分聚合，两者之间没有丢帧通知协议。</p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">hub.py · 两层队列与分发</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">WebSocket 发送循环</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/config.py">合并窗口与 ping 配置</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js">前端消息处理与定时刷新</a>。</p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="snapshot-reconciliation" lang="zh-CN" aria-labelledby="snapshot-reconciliation-heading">
+      <h2 class="block-heading" id="snapshot-reconciliation-heading"><strong>Snapshot Reconciliation（快照校准）</strong>，你可以先把它理解成：</h2>
+      <p><strong>浏览器定期从后端重新读取统计快照，用返回的结果覆盖本地聚合，校准 Dashboard 中的分类和维度统计。</strong></p>
+      <p>下面按当前代码解释。1,200、1,250 和 1,300 是演示值，表示 wikipedia 数据源最近 60 分钟的 edit 分类计数，不是今日总数，也不是一次真实测量。</p>
+      <h3>1. 正常情况：WebSocket 实时更新</h3>
+      <p>假设 PostgreSQL 分钟聚合表中，最近 60 分钟的 Wikipedia edit 分类计数为 1,200。</p>
+      <div class="snapshot-comparison">
+        <div><span>PostgreSQL edit 计数（60 min）</span><strong>1,200</strong></div>
+        <div><span>Browser breakdown.edit</span><strong class="snapshot-correct">1,200</strong></div>
+        <p class="snapshot-correct">数据一致</p>
+      </div>
+      <p>这时又发生了 50 次编辑，WebSocket 成功发送了 50 条消息。</p>
+      <p>浏览器将自己的计数从 1,200 增加到 1,250。</p>
+      <p>一切正常。</p>
+      <h3>2. 异常情况：浏览器漏掉了一些消息</h3>
+      <p>假设这个时间窗口内的 edit 计数已经达到 1,300，但浏览器的本地分类计数只有 1,250。</p>
+      <p>但因为浏览器处理太慢，后端 Queue 满了，部分 WebSocket 消息被丢弃。</p>
+      <p>结果：</p>
+      <div class="snapshot-comparison">
+        <div><span>PostgreSQL edit 计数（60 min）</span><strong>1,300</strong></div>
+        <div><span>Browser breakdown.edit</span><strong class="snapshot-behind">1,250</strong></div>
+        <p>浏览器漏掉 50 条消息，显示不准确</p>
+      </div>
+      <p>问题来了：</p>
+      <p><strong>浏览器怎么知道正确数量应该是 1,300，而不是 1,250？</strong></p>
+      <p>当前代码没有检测丢帧后立即请求快照的逻辑；它通过每 60 秒执行一次 seedAggregates() 来重新读取分类与维度统计。请求成功后，本地分类计数会被替换。</p>
+      <h3>3. 当前代码如何请求并应用快照</h3>
+      <p><code>useLiveStream(source)</code> 在初始化或数据源变化时执行 REST 初始化；随后每 <code>60_000</code> ms 调用 <code>seedAggregates()</code>。演示中的时间窗口固定不变，以单独说明快照覆盖本地计数的过程。</p>
+      <section class="snapshot-demo" aria-label="当前代码的分类快照校准演示">
+        <div class="snapshot-demo-header"><strong>交互演示 · 对应当前代码</strong><span class="snapshot-step">Step 1 / 3</span></div>
+        <div class="snapshot-progress" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="snapshot-demo-state" aria-live="polite" aria-atomic="true">
+          <h4 class="snapshot-stage-title">事件帧丢失，本地分类计数偏低</h4>
+          <div class="snapshot-demo-counts">
+            <div><span>PostgreSQL edit 计数（60 min）</span><strong>1300</strong></div>
+            <div><span>Browser breakdown.edit</span><strong class="snapshot-browser-count snapshot-behind">1250</strong></div>
+          </div>
+          <p class="snapshot-status">浏览器没有收到其中 50 条 edit 事件</p>
+          <div class="rollup-sql-block snapshot-request" hidden>
+            <p class="rollup-sql-label">Browser → Backend · seedAggregates()</p>
+            <pre><code>GET /api/stats/breakdown?source=wikipedia&amp;minutes=60
+GET /api/stats/dims?source=wikipedia&amp;key=wiki&amp;minutes=60&amp;limit=50
+GET /api/stats/dims?source=wikipedia&amp;key=bot&amp;minutes=60&amp;limit=50</code></pre>
+          </div>
+          <p class="snapshot-explanation">实时事件每 250 ms 合并到 React 状态；漏掉的事件不会增加本地 counts.current。</p>
+        </div>
+        <div class="snapshot-demo-controls">
+          <button class="snapshot-previous" type="button" disabled>上一步</button>
+          <button class="snapshot-next" type="button">下一步</button>
+        </div>
+      </section>
+      <p>这里的三个请求由 <code>Promise.all</code> 一起等待。全部成功后，前端替换 <code>counts.current</code>、<code>dimCounts.current</code>，再调用 <code>setBreakdown</code> 和 <code>setDims</code>。请求失败会被 <code>catch(() =&gt; {})</code> 忽略，等待下一轮定时刷新。</p>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">useLiveStream.js · 分类计数覆盖与定时触发</p>
+        <pre><code class="language-javascript">counts.current = Object.fromEntries(bd.map((r) =&gt; [r.event_type, Number(r.count)]));
+setBreakdown({ ...counts.current });</code></pre>
+        <pre><code class="language-javascript">const id = setInterval(() =&gt; seedAggregates().catch(() =&gt; {}), RESEED_MS);</code></pre>
+      </div>
+      <p><code>breakdown()</code> 在 PostgreSQL 中对 <code>event_rollup_minute.cnt</code> 按事件类型求和；<code>dims()</code> 有 Redis 时汇总分钟维度哈希，没有 Redis 时查询 PostgreSQL 原始事件。因此这里不是所有快照都直接来自 PostgreSQL。</p>
+      <div class="analytics-table" role="region" aria-label="当前代码的实际刷新范围" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">数据</th><th scope="col">当前代码行为</th></tr></thead>
+          <tbody>
+            <tr><td>分类 breakdown、维度 dims</td><td>初始化和数据源变化时请求；每 60 秒用 REST 结果替换本地聚合。</td></tr>
+            <tr><td>趋势图 timeseries、最近事件 feed</td><td>仅在初始化和数据源变化时用 REST 加载；此后靠实时事件更新，没有每分钟重新请求这两个接口。</td></tr>
+            <tr><td>总览 KPI summaries</td><td>初始化读取 /api/stats/summary；WebSocket 模式通过 hello 和约每秒一次的 stats 帧覆盖，轮询模式约每三个成功轮询周期请求 summary。</td></tr>
+            <tr><td>WebSocket 断线重连</td><td>重连后恢复连接并接收 hello；onopen 不调用 seedAggregates()，也不自动重新加载 timeseries 和 feed。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>所以这个示例能说明分类计数的周期性校准，但不能说明“漏帧后整张 Dashboard 都已恢复”。趋势图和最近事件流仍可能缺少丢失的事件，直到重新初始化或数据源变化。</p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js#L99-L130">seedAggregates() 与定时刷新</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js#L153-L171">WebSocket 连接回调</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/stats.py">统计查询</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py#L133-L141">stats 帧广播</a>。</p>
+      <p>这整个过程就叫 <strong>Snapshot Reconciliation</strong>。</p>
+      <ul>
+        <li><strong>Snapshot</strong>：从数据库获得的某一时刻的完整统计状态。</li>
+        <li><strong>Reconciliation</strong>：将浏览器本地数据与权威数据重新对齐。</li>
+      </ul>
+      <h3>4. 为什么不能直接用 WebSocket 补回来？</h3>
+      <p>因为我们之前学过，<strong>Redis Pub/Sub 不会保存已经错过的消息</strong>。</p>
+      <p>所以不能假设浏览器重新连接后，Redis 就会把缺失的 50 条全部重新发送。</p>
+      <p>但 PostgreSQL 保存了原始事件和 Rollup 统计数据，因此浏览器可以重新请求正确的统计结果。</p>
+      <p>这里有一个重要区别：</p>
+      <div class="analytics-table" role="region" aria-label="快照校准与事件恢复" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">需求</th><th scope="col">解决方法</th></tr></thead>
+          <tbody>
+            <tr><td>修复 Dashboard 上的总数和趋势图</td><td>Snapshot Reconciliation</td></tr>
+            <tr><td>找回漏掉的每一条原始事件</td><td>需要历史事件查询或 Replay 机制</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>当前项目已经实现分类与维度统计的定时快照校准，但没有丢帧检测、重连后整页重取快照，或通过 WebSocket 重放历史事件的完整恢复流程。</p>
+      <h3>5. 一句话记忆</h3>
+      <p><strong>WebSocket keeps the dashboard updated. Snapshot Reconciliation makes it correct again when updates are missed.</strong></p>
+      <p>WebSocket 负责持续实时更新，Snapshot Reconciliation 负责在发生漏消息或断线等情况时，让浏览器重新与数据库中的正确状态保持一致。</p>
+      <p>当前代码还有一个边界：REST 快照与实时事件并行更新，没有共享的事件序号或快照版本边界。它可能把快照已经包含、但仍在缓冲区中的事件再累加一次，也可能覆盖快照取样之后已累加的事件。cancelled 只防止旧 effect 清理后的响应继续写状态，不解决这种一致性竞争；严格校准还需要快照水位与实时事件去重或重放机制。</p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="data-consistency" lang="zh-CN" aria-labelledby="data-consistency-heading">
+      <h2 class="block-heading" id="data-consistency-heading">Data Consistency &amp; Fault Recovery（数据一致性与故障恢复）。</h2>
+      <p><strong>当前实现保证一批事件的 PostgreSQL 原始记录与分钟 Rollup 一起提交；没有实现来源 Event ID 去重，也没有跨 PostgreSQL 和 Redis 的原子提交或 Outbox 补发。</strong></p>
+      <h3>1. 事务覆盖哪些操作？</h3>
+      <p><code>ingest.py</code> 先在内存中按 <code>source + minute + type</code> 汇总收到的事件，再进入同一个 <code>get_conn()</code> 上下文，执行以下两项写入：</p>
+      <ol>
+        <li>批量 <code>INSERT INTO events</code>，保存本批每条原始事件。</li>
+        <li>向 <code>event_rollup_minute</code> 插入或累计 <code>cnt</code> 与 <code>value_sum</code>。同批中相同的分钟、数据源和类型先合并为一个聚合增量。</li>
+      </ol>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">db.py · get_conn() 的实际提交边界</p><pre><code class="language-python">try:
+    yield conn
+    conn.commit()
+except Exception:
+    conn.rollback()
+    raise
+finally:
+    _pool.putconn(conn)</code></pre></div>
+      <p>SQL 写入过程正常结束时提交；提交前某条 SQL 抛出异常时回滚这批数据库修改。批量插入即使拆成多个 <code>execute_values</code> 页，也仍在这一个数据库事务内。数据库提交前发生连接故障时，调用方可能无法确认提交结果，不能仅凭请求失败认定“数据库一定没写入”。</p>
+      <div class="analytics-table" role="region" aria-label="事务包含与不包含的操作" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">操作</th><th scope="col">是否在该 PostgreSQL 事务内</th></tr></thead>
+          <tbody>
+            <tr><td>events 原始事件插入</td><td>是。</td></tr>
+            <tr><td>event_rollup_minute 的 cnt、value_sum 更新</td><td>是，与原始事件使用同一连接和事务。</td></tr>
+            <tr><td>Redis 计数、HyperLogLog、维度哈希、最近事件列表</td><td>否，数据库提交后才执行。</td></tr>
+            <tr><td>Redis PUBLISH、worker 队列、WebSocket 发送</td><td>否，不随 PostgreSQL 回滚，也没有浏览器收件确认与数据库提交绑定。</td></tr>
+            <tr><td>HTTP 202 响应、采集器游标和其他请求批次</td><td>否。202 在 ingest() 返回后构造；按需拉取的 connector_state 游标通过另一条 autocommit 连接保存。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>2. 是否已经实现 Event ID 去重？</h3>
+      <p><strong>没有。当前重复接收同一来源事件，仍会插入新的原始记录，并再次累计 Rollup。</strong></p>
+      <ul>
+        <li><code>schema.sql</code> 中 <code>events.id</code> 是数据库生成的 <code>BIGSERIAL PRIMARY KEY</code>，不是采集源的稳定事件 ID。再次插入会获得新的本地 ID。</li>
+        <li><code>validate()</code> 返回 source、type、user_id、value、props 和 occurred_at，没有用于去重的顶层 <code>event_id</code> 字段；当前表也没有来源事件 ID 的唯一约束。</li>
+        <li>常驻 connector 与按需拉取中的 <code>Last-Event-ID</code> 用于恢复 SSE 读取位置，不等于写入数据库前的事件去重。</li>
+      </ul>
+      <p>Rollup 中的冲突处理是累计同一个时间桶，不是识别同一条事件：</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">ingest.py · 实际 Rollup 冲突处理</p><pre><code class="language-sql">ON CONFLICT (source, bucket, event_type) DO UPDATE
+SET cnt = event_rollup_minute.cnt + EXCLUDED.cnt,
+    value_sum = event_rollup_minute.value_sum + EXCLUDED.value_sum</code></pre></div>
+      <p>同一事件重试两次，两个事务都可以成功，每次都会把增量加进去。<strong>事务能避免“这批原始记录写入了、这批 Rollup 却没写入”，不能避免整批事件被重复提交。</strong></p>
+      <p>下面用 Event #101 比较当前累计行为与未来可采用的 Event ID 去重。1200 是演示初值，不是实际数据库读数。</p>
+      <section class="idempotency-demo" aria-label="同一事件重复写入实验">
+        <div class="snapshot-demo-header"><strong>同一事件重复写入实验</strong><span class="knowledge-tag">Event #101</span></div>
+        <fieldset>
+          <legend>选择处理方式</legend>
+          <label><input type="radio" name="idempotency-mode" value="normal" checked> <span>普通累加（当前代码，没有去重）</span></label>
+          <label><input type="radio" name="idempotency-mode" value="dedup"> <span>幂等处理（未来方案，Event ID 去重）</span></label>
+        </fieldset>
+        <label class="idempotency-repeat-label" for="idempotency-repeats"><span>同一事件被处理的次数</span><output class="idempotency-times" for="idempotency-repeats">5 次</output></label>
+        <input id="idempotency-repeats" class="idempotency-repeats" type="range" min="1" max="5" value="5" step="1">
+        <div class="snapshot-demo-counts" aria-live="polite" aria-atomic="true">
+          <div><span>最初 Count</span><strong>1200</strong></div>
+          <div><span>最终 Count</span><strong class="idempotency-total snapshot-behind">1205</strong></div>
+        </div>
+        <ul class="idempotency-results">
+          <li><span>第 1 次处理 Event #101</span><span>Count +1</span></li>
+          <li><span>第 2 次处理 Event #101</span><span>Count +1</span></li>
+          <li><span>第 3 次处理 Event #101</span><span>Count +1</span></li>
+          <li><span>第 4 次处理 Event #101</span><span>Count +1</span></li>
+          <li><span>第 5 次处理 Event #101</span><span>Count +1</span></li>
+        </ul>
+        <p class="idempotency-caption note">当前代码没有 Event ID 去重；同一事件重复提交会再次累计。</p>
+      </section>
+      <p>“幂等处理”模式只是设计演示，当前后端尚未实现。真正实现时，需要保留稳定的来源事件 ID 并建立唯一约束；只有新插入的事件才能影响 Rollup，两项操作仍应放在同一事务中。相应的 Redis 更新与补发也必须纳入去重设计。</p>
+      <h3>3. PostgreSQL 成功，但 Redis 失败时会怎样？</h3>
+      <p>数据库事务结束后，<code>ingest()</code> 才更新 Redis。在当前代码中，Redis 写入使用的是<strong>非事务 pipeline</strong>：</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">ingest.py · 数据库提交之后执行</p><pre><code class="language-python">pipe = r().pipeline(transaction=False)</code></pre><pre><code class="language-python">pipe.publish(channel, json.dumps({"kind": "events", "events": payload}))
+pipe.execute()</code></pre></div>
+      <ol>
+        <li><strong>PostgreSQL 已提交的数据保留。</strong>Redis 异常发生在 <code>get_conn()</code> 上下文之外，不会重新回滚原始记录或 Rollup。</li>
+        <li><strong>Redis 结果可能完全未执行、部分执行，或已执行但调用方没收到确认。</strong><code>transaction=False</code> 不提供 MULTI/EXEC 原子性，也没有与 PostgreSQL 组成统一事务；不能根据异常断言全部命令都失败或完全没有广播。</li>
+        <li><strong>调用方可能收到失败响应。</strong><code>ingest()</code> 没有捕获这些 Redis 异常；<code>POST /api/events</code> 路径通常返回 Flask 500，而按需 <code>/api/ingest/wikipedia</code> 会在接口层捕获异常并返回 502。成功的 202 并不是只要数据库提交就立即返回。</li>
+        <li><strong>重试可能导致 PostgreSQL 重复计数。</strong>常驻 connector 的 <code>Forwarder.run()</code> 遇到 5xx、客户端错误或超时时，会把 chunk 放回内存缓冲并退避重试；没有 Event ID 去重，就可能再次插入原始事件并累计 Rollup。缓冲区有上限，这也不构成无限可靠投递保证。</li>
+      </ol>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">故障路径示例 · 假设同一事件的请求被重试</p><pre><code>第一次请求：PostgreSQL 提交成功，Rollup +1
+            Redis 执行报错 → HTTP 请求失败
+采集器重试：再次写入 PostgreSQL，Rollup 再 +1
+结果：一个真实事件可能被统计两次；Redis 状态取决于两次执行情况</code></pre></div>
+      <p>Redis 中的总数、分钟计数、维度哈希或最近事件列表可能缺失或重复；Pub/Sub 事件也可能漏送或重复送。<code>timeseries()</code> 和 <code>breakdown()</code> 从 PostgreSQL Rollup 读取，但它们也会反映已经发生的重复入库，不能自动推断真实事件只发生了一次。</p>
+      <h4>没配置 Redis，与已配置 Redis 但连接失败不同</h4>
+      <p><code>REDIS_URL</code> 为空、<code>r() is None</code> 时，代码在数据库提交后直接返回，按 Postgres-only 模式正常运行。已经创建 Redis 客户端但服务不可用时，不会自动把它设为 None，也没有应用级的“失败后切换到 PostgreSQL”逻辑。</p>
+      <h3>4. 当前有哪些恢复能力，哪些仍未实现？</h3>
+      <div class="analytics-table" role="region" aria-label="当前故障行为与恢复边界" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">场景</th><th scope="col">当前实现</th><th scope="col">边界或后续方案</th></tr></thead>
+          <tbody>
+            <tr><td>PostgreSQL 写入过程失败</td><td>同一事务内回滚本批原始记录和 Rollup 修改，不继续执行后面的 Redis 写入。</td><td>提交阶段连接中断时仍可能存在结果未知；重试要配合事件去重。</td></tr>
+            <tr><td>PostgreSQL 成功，Redis 失败</td><td>数据库不回滚；Redis 可能有部分副作用，请求可能报错。</td><td>没有自动缓存重建、Outbox 或应用级可靠补发。</td></tr>
+            <tr><td>采集器重试同一事件</td><td>再次写入并累计；常驻 connector 有内存退避重试。</td><td>尚未实现 Event ID 去重；需要基于新插入事件更新聚合。</td></tr>
+            <tr><td>WebSocket 丢帧或重连</td><td>前端自动重连；每 60 秒刷新 breakdown 和 dims。</td><td>不会自动补齐所有历史事件或重取 timeseries/feed；有 Redis 时 dims 仍读取 Redis，不能修复 Redis 自身的缺失。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>未来可将待发布事件写入与原始记录、Rollup 相同的 PostgreSQL 事务，再由 Outbox 消费者补发 Redis 更新或消息；消费者仍需处理重复执行。这是可采用的改进方案，不是当前已有功能。</p>
+      <h3 id="project-pipeline-heading">5. 当前项目的数据处理顺序</h3>
+      <figure class="system-pipeline" aria-label="原始记录与 Rollup 同事务提交后，独立执行 Redis 与 WebSocket 广播">
+        <div class="pipeline-endpoint"><strong>Wikipedia Events</strong><span>常驻 connector 或按需拉取</span></div>
+        <span class="pipeline-arrow" aria-hidden="true">↓</span>
+        <div class="pipeline-stage pipeline-database"><strong>PostgreSQL 事务</strong><span>events 原始记录 + event_rollup_minute 累计</span><span>COMMIT · 尚无 Event ID 去重</span></div>
+        <span class="pipeline-arrow" aria-hidden="true">↓ 数据库提交后</span>
+        <div class="pipeline-stage pipeline-broadcast"><strong>Redis pipeline(transaction=False)</strong><span>计数、维度、最近事件与 PUBLISH</span><span>失败不会回滚 PostgreSQL · 尚无 Outbox</span></div>
+        <span class="pipeline-arrow" aria-hidden="true">↓</span>
+        <div class="pipeline-endpoint"><strong>worker → WebSocket → Browser</strong><span>队列可能丢帧；前端周期刷新部分统计</span></div>
+      </figure>
+      <p><strong>记住三个概念的区别：</strong></p>
+      <ul>
+        <li><strong>Transaction（事务）</strong>：当前让本批原始记录与 Rollup 一起提交或回滚，范围仅限 PostgreSQL。</li>
+        <li><strong>Idempotency（幂等性）</strong>：让重试不产生重复效果；当前事件入库尚未实现。</li>
+        <li><strong>Snapshot Reconciliation（快照校准）</strong>：用后端统计覆盖浏览器的部分本地状态，不等于补发历史事件，也不能修正数据库自身的重复计数。</li>
+      </ul>
+      <p>代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingest.py · 数据库与 Redis 的顺序</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/db.py#L16-L26">db.py · 提交与回滚</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/schema.sql">schema.sql · 表与唯一约束</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/redis_client.py">redis_client.py · Redis 可选模式</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/connectors/wikipedia.py#L82-L101">Forwarder.run() · 失败重试</a>。</p>
+    </article>
+
+    <article class="pubsub-notes" id="performance-diagnosis" lang="zh-CN" aria-labelledby="performance-diagnosis-heading">
+      <h2 class="block-heading" id="performance-diagnosis-heading">建议下一步理解 <strong>性能瓶颈定位与压测</strong>：系统变慢时，怎么判断慢在哪，以及扩容有没有用?</h2>
+      <p>你已经理解数据如何流动、如何应对故障，现在可以沿着项目链路分析性能：</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">Plain text</p><pre><code>采集 → HTTP 接收 → PostgreSQL 写入 → Redis 广播 → WebSocket → 页面渲染</code></pre></div>
+      <p>重点区分三个指标：</p>
+      <div class="analytics-table" role="region" aria-label="项目性能指标" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">指标</th><th scope="col">在这个项目里代表什么</th></tr></thead>
+          <tbody>
+            <tr><td>吞吐量</td><td>每秒能处理多少条事件</td></tr>
+            <tr><td>延迟</td><td>一条事件从进入系统到浏览器收到，需要多久</td></tr>
+            <tr><td>并发连接数</td><td>同时维持多少条 WebSocket 连接</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>它们需要分别验证。例如，<strong>能维持 1,000 条空闲连接，不代表能向这 1,000 个客户端持续广播大量事件</strong>；广播成本还取决于事件速率和消息大小。</p>
+      <p>可以结合已有脚本，按顺序理解：</p>
+      <ol>
+        <li><strong><code>bench_query.py</code>：查询为什么快?</strong>
+          <p>直接计时 demo 数据的三类 SQL，对比移除两项索引、恢复索引与读取 Rollup。执行计划和扫描行数需要另外采集。</p>
+        </li>
+        <li><strong><code>bench_ws.py</code>：连接多了，延迟怎么变?</strong>
+          <p>测量 HTTP 发起到 Python WebSocket 客户端接收的延迟和送达次数；不包含浏览器渲染。</p>
+        </li>
+        <li><strong><code>simulate.py</code>：不断提高输入速率，哪里先撑不住?</strong>
+          <p>生成合成网站事件并打印发送尝试数与平均速率；数据库等待、CPU、队列积压与丢帧需要另外监控，脚本本身不采集。</p>
+        </li>
+      </ol>
+      <p>最值得带着研究的问题是：<strong>如果瓶颈在 PostgreSQL 写入，增加后端 Pod 会发生什么？</strong> 更多 Pod 可能提高请求处理能力，也可能增加数据库连接与锁竞争。这能帮助你从“知道怎么扩容”走到“判断该扩哪一层”。</p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="performance-testing" lang="zh-CN" aria-labelledby="performance-testing-heading">
+      <h2 class="block-heading" id="performance-testing-heading">这一部分我们学习 <strong>Performance Bottleneck（性能瓶颈）和 Load Testing（负载测试）</strong>。</h2>
+      <p>这一节区分脚本源码能测量的内容、README 已报告的基准记录，以及教学演示数据。下面先用假设场景理解瓶颈：</p>
+      <p><strong>如果 Wikipedia 每秒产生 1,000 条事件，但你的系统只能处理 600 条，到底应该优化哪里?</strong></p>
+      <h3>1. 什么是 Performance Bottleneck?</h3>
+      <p><strong>Bottleneck = 整个系统中限制处理能力的环节。</strong></p>
+      <p>可以把你的 Backend 想象成一条流水线。下图中的 HTTP 1,500/s、PostgreSQL 600/s 和 Redis 2,000/s 全是教学假设，不是项目实测容量。</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/performance-bottleneck.svg" width="1000" height="500" alt="假设每秒输入 1,000 条事件，HTTP 可处理 1,500/s，PostgreSQL 可写入 600/s，Redis 可处理 2,000/s；瓶颈是 PostgreSQL 写入。示意吞吐能力，非实测。" loading="lazy" decoding="async"></figure>
+      <p>假设：</p>
+      <ul>
+        <li>HTTP 每秒能处理 1,500 条。</li>
+        <li>PostgreSQL 每秒只能写入 600 条。</li>
+        <li>Redis 每秒能处理 2,000 条。</li>
+      </ul>
+      <p>那么系统可持续处理速度仍然受到 PostgreSQL 的限制。</p>
+      <p>如果每秒进入 1,000 条、只能处理 600 条，<strong>每秒就有 400 条无法及时处理</strong>，可能开始排队、被拒绝或丢失，取决于系统设计。</p>
+      <h3>2. 三个你必须区分的性能指标</h3>
+      <div class="analytics-table" role="region" aria-label="三个性能指标" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Metric</th><th scope="col">中文</th><th scope="col">要回答的问题</th></tr></thead>
+          <tbody>
+            <tr><td>Throughput</td><td>吞吐量</td><td>每秒能处理多少事件?</td></tr>
+            <tr><td>Latency</td><td>延迟</td><td>一条事件从进入 Backend 到浏览器收到需要多久?</td></tr>
+            <tr><td>Concurrent Connections</td><td>并发连接数</td><td>能同时保持多少条 WebSocket 连接?</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>这里有个很重要的概念：</p>
+      <p><strong>High Throughput 不一定代表 Low Latency。</strong></p>
+      <p>例如一个系统每秒能处理 1,000 条事件，但其中某些事件在队列中等了 5 秒，用户仍会感觉 Dashboard 更新很慢。</p>
+      <p>所以需要同时测量处理数量和处理时间。</p>
+      <h3>3. 什么是 p50、p95、p99?</h3>
+      <p class="note">本小节的延迟图、表格与 100 个请求示意全部是教学数据，不是 bench_ws.py 的历史输出。图和表统一使用 p50 = 50 ms、p95 = 180 ms、p99 = 420 ms。</p>
+      <p>假设你测量了 100 条事件到达浏览器所需的时间，并从快到慢排序。</p>
+      <figure class="scaling-diagram"><img src="../../assets/images/performance-latency-percentiles.svg" width="1000" height="520" alt="示例：WebSocket End-to-End Latency。假设数据 p50 为 50 ms、p95 为 180 ms、p99 为 420 ms，仅用于理解百分位延迟。" loading="lazy" decoding="async"></figure>
+      <p>p95 = 180 ms，意味着大约 95% 的测量结果在 180 ms 以内，而最慢的约 5% 可能超过这个时间。</p>
+      <p>只看平均延迟可能隐藏少数非常慢的请求，因此性能测试经常关注 <strong>p95 和 p99（尾部延迟）</strong>。</p>
+      <section class="percentile-notes" id="latency-percentiles" aria-labelledby="latency-percentiles-heading">
+        <h4 id="latency-percentiles-heading"><strong>pXX = Percentile（百分位数）</strong>，其中 <code>XX</code> 表示百分之多少。</h4>
+        <p>在系统性能测试中，p50、p95、p99 通常用来衡量 <strong>Latency（延迟）</strong>。</p>
+        <p>假设你测量了 100 条 WebSocket 消息的延迟，并按照从快到慢排序：</p>
+        <div class="analytics-table" role="region" aria-label="百分位延迟指标定义" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">指标</th><th scope="col">含义</th><th scope="col">例子</th></tr></thead>
+            <tbody>
+              <tr><td>p50</td><td>50% 的请求延迟不超过这个值</td><td>50 ms</td></tr>
+              <tr><td>p95</td><td>95% 的请求延迟不超过这个值</td><td>180 ms</td></tr>
+              <tr><td>p99</td><td>99% 的请求延迟不超过这个值</td><td>420 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h4>举个例子</h4>
+        <p>假设你有 100 个请求：</p>
+        <ul>
+          <li><strong>p50 = 50 ms</strong>：大约 50 个请求在 50 ms 内完成。</li>
+          <li><strong>p95 = 180 ms</strong>：大约 95 个请求在 180 ms 内完成。</li>
+          <li><strong>p99 = 420 ms</strong>：大约 99 个请求在 420 ms 内完成。</li>
+        </ul>
+        <figure class="percentile-distribution" aria-label="100 个请求，按延迟从小到大排列；四个区间分别含 50、45、4、1 个请求。">
+          <figcaption>100 个请求，按延迟从小到大排列</figcaption>
+          <div class="percentile-band" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="percentile-labels" aria-hidden="true"><span>0</span><span>50 (p50)</span><span>95 (p95)</span><span>99 (p99)</span><span>100</span></div>
+          <p class="note">示意图：每个区间对应相应数量的请求，颜色仅用于区分。</p>
+        </figure>
+        <h4>为什么工程师更关注 p95、p99?</h4>
+        <p>因为 <strong>Average（平均值）可能掩盖少数非常慢的请求。</strong></p>
+        <p>例如，系统平均延迟只有 60 ms，看起来很快，但 p99 = 1,000 ms，说明最慢的约 1% 请求需要至少 1 秒。</p>
+        <p>对于实时 WebSocket 系统：</p>
+        <ul>
+          <li><strong>p50</strong>：普通用户通常体验到的延迟。</li>
+          <li><strong>p95</strong>：较慢的那部分请求表现如何。</li>
+          <li><strong>p99</strong>：极端慢请求的延迟情况，也叫 <em>Tail Latency（尾部延迟）</em>。</li>
+        </ul>
+        <p><strong>面试中可以这样记：</strong></p>
+        <blockquote><p>p99 latency means 99% of requests complete within that latency threshold, while the slowest 1% take longer.</p></blockquote>
+        <p>注意：不同统计工具计算百分位数的方法可能略有不同，因此 pXX 不一定恰好等于排序后第 XX 个数据。</p>
+      </section>
+      <h3>4. 三个脚本实际测试什么？</h3>
+      <p>以下根据当前脚本源码整理。<strong>脚本能力、README 中的历史基准记录和本页教学模型是三类不同的信息；本次只更新说明，没有重新运行压测。</strong></p>
+      <h4>bench_query.py：直连 PostgreSQL 的三组 SQL 对比</h4>
+      <ul>
+        <li>查询固定针对 <code>source = 'demo'</code>：最近 24 小时分钟序列、最近 24 小时类型分布、最近 6 小时 purchase 分钟明细。不是 Wikipedia 实时输入测试，也不是 HTTP API 延迟测试。</li>
+        <li>A 阶段删除脚本列出的两个索引：<code>events_occurred_brin</code> 和 <code>events_src_type_time_idx</code>；B 阶段重新创建这两个索引；C 阶段读取分钟 Rollup。A 并不保证表上所有其他索引都不存在，也没有用执行计划验证一定走顺序扫描。</li>
+        <li><code>timed()</code> 先执行并取回一次结果预热，再计时 <code>execute() + fetchall()</code>，默认运行 5 次并取算术平均值。最终 average 是三种查询各自平均值的再平均，不是 p50、p95 或 p99。</li>
+        <li><code>--seed 5000000</code> 会追加分布在最近 30 天的模拟原始事件，重建 demo 的 Rollup，并执行 <code>VACUUM ANALYZE</code>。它不先清空已有原始事件；打印的总行数包含所有数据源，但基准 SQL 仅查询 demo。</li>
+      </ul>
+      <p>脚本没有输出 <code>EXPLAIN ANALYZE</code>、扫描行数、CPU 或锁等待；这些需要另外采集。它会实际修改数据库数据与索引，示例命令应在专用基准数据库运行。</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">bench_query.py · 实际计时区间</p><pre><code class="language-python">t = time.perf_counter()
+cur.execute(sql)
+cur.fetchall()
+out.append((time.perf_counter() - t) * 1000)</code></pre></div>
+      <h4>bench_ws.py：带标记事件的 WebSocket 端到端送达延迟</h4>
+      <ul>
+        <li>先尝试打开 <code>--clients N</code> 个 Python WebSocket 客户端，默认订阅 <code>/ws?source=demo</code>。每次 POST 创建一条 source=demo、type=bench 的事件，用 <code>props.bench</code> 中的 UUID 关联送达记录。</li>
+        <li>在发起 HTTP POST 前记录时间；Python 客户端在 ws.recv() 返回后、JSON 解析前记录到达时间，再根据解析出的事件标记匹配样本。路径覆盖 HTTP、数据库写入、Redis、worker 和 WebSocket 传输；<strong>不包含 React 渲染，也不是网页上以 ingested_at 计算的延迟。</strong></li>
+        <li>所有收到的“事件 × 客户端”送达样本汇总计算 p50、p95、p99、mean 和 max；不是先按客户端算再平均。百分位实现为排序后取 <code>min(N - 1, int(N * p / 100))</code> 的零基下标，不做插值。</li>
+        <li>POST 是逐条串行等待响应，再等待 <code>--interval</code>，默认 0.05 秒；因此它不是每秒数千事件的持续吞吐测试。发完后额外等待 2 秒再结束接收。</li>
+        <li>expected = 事件数 × 实际打开的连接数。连接等待最多约 120 秒，未连满也可能继续测试，所以要同时看 connected N/M，不能只看 delivery 百分比。</li>
+      </ul>
+      <p>deliveries 统计匹配标记的到达次数，没有按“客户端 + 标记”去重。它可以观察送达不足，但无法单凭数量相等排除重复抵消漏送，也不能把差额直接当作服务端队列的 dropped 帧数。一个 WebSocket 帧还可能携带多个事件；结束前没收到的迟到事件也会表现为送达不足。</p>
+      <h4>simulate.py：合成事件负载生成器</h4>
+      <ul>
+        <li>生成 page_view、click、add_to_cart、purchase、signup、error 等模拟网站事件，发送到 <code>/api/events</code>。它没有采集或加速真实 Wikipedia 编辑；事件没有显式 source，当前后端默认归入 demo。</li>
+        <li><code>--batch</code> 控制每个 POST 的事件数，<code>--rate</code> 决定批次间指数随机等待的平均值 <code>batch / rate</code>。请求串行执行，HTTP 耗时还会额外占用时间，目标速率不是实际成功入库速率的保证。</li>
+        <li>输出累计 sent 与从启动起计算的平均 rate；非 202 会打印 error，网络客户端异常会打印 post failed，但两种情况下仍会把本批长度加进 sent。没有逐批重试逻辑。</li>
+        <li><code>--total 0</code> 表示持续生成；指定总数时按整批发送，最终 sent 可能超过 total。脚本不自动测量 CPU、数据库等待、连接池等待、WebSocket 延迟或丢帧。</li>
+      </ul>
+      <p><strong>因此 sent=100000 只能说明生成器按代码计入了 100,000 条发送尝试，不能单凭这一行证明全部请求返回 202、全部事件入库或全部浏览器已收到。</strong>应结合 HTTP 错误、数据库增量、服务端指标和独立的送达观测。</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">复现入口 · 未在本次执行</p><pre><code>python scripts/bench_query.py --seed 5000000 --runs 5
+python scripts/bench_ws.py --clients 1 --events 300
+python scripts/bench_ws.py --clients 1000 --events 100
+python scripts/simulate.py --rate 5000 --batch 100 --total 100000</code></pre></div>
+      <p>WebSocket 脚本默认 HTTP 地址为 localhost:5000；若本地启动器使用 5050，需要显式传入 <code>--http http://localhost:5050 --ws 'ws://localhost:5050/ws?source=demo'</code>。生成器对应传 <code>--url http://localhost:5050</code>；查询脚本通过 <code>DATABASE_URL</code> 选择基准数据库。</p>
+      <h4>README 已记录的基准结果</h4>
+      <p>以下为<strong>仓库 README 报告的历史测量</strong>，不是本轮重新测出的数字，也不是生产环境保证。记录中的环境是 2 vCPU 云端沙箱，PostgreSQL、Redis、后端、Wikipedia connector 和负载生成器运行在同一台机器上。</p>
+      <div class="analytics-table" role="region" aria-label="README 报告的历史基准结果" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">测量项目</th><th scope="col">README 记录</th><th scope="col">解读范围</th></tr></thead>
+          <tbody>
+            <tr><td>查询对比</td><td>5,014,299 条原始事件、258,919 条 Rollup；默认 5 次热缓存运行。三类查询均值：273 ms → 82 ms → 5.5 ms。</td><td>SQL 执行和结果取回的查询基准，不是 API p95，也不是写入吞吐。</td></tr>
+            <tr><td>单连接 WebSocket</td><td>1 个客户端、300 条事件；p50 15 ms、p95 18 ms、p99 21 ms。</td><td>HTTP 发起到 Python WebSocket 客户端收到对应事件，不含浏览器渲染。</td></tr>
+            <tr><td>1,000 连接广播</td><td>1,000/1,000 连接约 1.4 秒打开；100 条事件，100,000/100,000 次送达；p50 58 ms、p95 87 ms、p99 103 ms。</td><td>这次指定负载下没有报告送达缺口；不证明任意事件速率或消息大小下都能维持该表现。</td></tr>
+            <tr><td>突发输入</td><td>Wikipedia 流同时运行时，100,000 条合成事件约 35 秒，README 报告约 2.8K events/s。</td><td>历史突发负载记录；--rate 5000 是目标参数，且生成器 sent 本身不是成功接收凭证。</td></tr>
+            <tr><td>线上 Wikipedia 输入</td><td>约 30 events/s、约 2.5M events/day。</td><td>来源流量估算，不是系统最大处理能力。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>README 中“0 dropped”应结合脚本的送达计数口径理解；脚本没有直接读取 <code>Client.dropped</code>。16/16 Kubernetes 资源通过 schema 校验也不等于可用性压测；README 明确说明沙箱未测量 99.8% uptime。</p>
+      <h4>教学模型：调节假设输入速率</h4>
+      <p>下面只计算 <code>max(0, 输入速率 - 800)</code>，不调用后端、不运行 simulate.py，也不读取真实队列。800/s 是为了理解瓶颈而设的固定容量，与 README 的基准记录无关。</p>
+      <section class="load-testing-demo" aria-label="模拟事件输入速率与数据库处理能力">
+        <h4>教学演示：调节假设输入速率（不运行脚本）</h4>
+        <p>假设 PostgreSQL 的可持续写入能力固定为 800 events/sec。</p>
+        <label class="idempotency-repeat-label" for="load-testing-rate"><span>事件输入速率</span><output class="load-testing-rate-label" for="load-testing-rate">600 events/s</output></label>
+        <input id="load-testing-rate" class="load-testing-rate" type="range" min="0" max="2000" step="100" value="600">
+        <div class="snapshot-demo-counts" aria-live="polite" aria-atomic="true">
+          <div><span>数据库处理能力</span><strong>800/s</strong></div>
+          <div><span>理论超出容量的速率</span><strong class="load-testing-backlog snapshot-correct">0</strong></div>
+        </div>
+        <div class="load-testing-status" aria-live="polite" aria-atomic="true">
+          <p><strong class="load-testing-status-title">数据库处理能力足够</strong></p>
+          <p class="load-testing-status-description">在这个简化模型中，数据库能够跟上当前事件输入速率。</p>
+        </div>
+      </section>
+      <p class="note">代码与数据依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/scripts/bench_query.py">bench_query.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/scripts/bench_ws.py">bench_ws.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/scripts/simulate.py">simulate.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/README.md#benchmark-details">README · Benchmark Details</a>。以上复现命令仅供说明，本次没有执行数据库造数、索引变更或负载测试。</p>
+      <h3>5. 最重要的问题：增加 Backend Pod 有用吗?</h3>
+      <p>假设你的 PostgreSQL 已经达到写入瓶颈。</p>
+      <p>现在 Kubernetes 从 2 个 Pod 扩容到 5 个 Pod。</p>
+      <p>会不会更快?</p>
+      <p><strong>不一定，甚至可能更慢。</strong></p>
+      <p>因为增加 Pod 只能扩大 Backend 的请求处理能力，并不会自动提高 PostgreSQL 的写入能力。</p>
+      <p>更多 Pod 可能同时向 PostgreSQL 写入，产生更多数据库连接、事务争用和锁等待。</p>
+      <p>所以当瓶颈在 PostgreSQL 时，通常应该先调查数据库，而不是盲目增加 Backend Pod。</p>
+      <p>例如查看慢 SQL、<code>EXPLAIN ANALYZE</code>、索引、批量写入效率、事务时间以及连接池等待情况。</p>
+      <h3 id="performance-quiz-heading">6. 一道 System Design 面试题</h3>
+      <form class="websocket-quiz" aria-labelledby="performance-quiz-question">
+        <p>教学题：假设你对 Wikipedia Dashboard 进行压测，发现以下现象（不是本项目实测结果）：</p>
+        <ul>
+          <li>Backend CPU 使用率只有 25%。</li>
+          <li>PostgreSQL CPU 使用率接近 100%。</li>
+          <li>数据库写入延迟越来越高。</li>
+          <li>API 的 p95 延迟也开始上升。</li>
+        </ul>
+        <fieldset>
+          <legend id="performance-quiz-question">你应该优先做什么?</legend>
+          <label><input type="radio" name="performance-bottleneck" value="a"> <span>A. 将 Backend Pod 从 2 个增加到 10 个</span></label>
+          <label><input type="radio" name="performance-bottleneck" value="b" checked> <span>B. 检查 PostgreSQL 的查询、写入和连接瓶颈</span></label>
+          <label><input type="radio" name="performance-bottleneck" value="c"> <span>C. 增加 WebSocket 客户端队列大小</span></label>
+        </fieldset>
+        <p class="websocket-quiz-feedback" role="status" aria-live="polite">正确！先定位并优化真正的瓶颈。</p>
+      </form>
+      <p><strong>这一章最值得记住的一句话：</strong></p>
+      <p><strong>Scaling is not always the solution. First identify the bottleneck.</strong></p>
+      <p>扩容不一定能解决性能问题。先找到真正限制系统处理能力的环节，才能决定应该优化哪一层。</p>
+    </article>
+
+    <article class="pubsub-notes" id="data-lifecycle-intro" lang="zh-CN" aria-labelledby="data-lifecycle-heading">
+      <h2 class="block-heading" id="data-lifecycle-heading">建议下一步理解 <strong>数据生命周期管理</strong>：事件持续流入，数据库如何长期保持可控?</h2>
+      <p>你已经理解系统在高负载下的表现，接下来可以关注运行几个月之后的问题。沿用项目 README 中约 30 条事件/秒的估算，一天约有 <strong>259 万条原始事件</strong>，30 天约 <strong>7,800 万条</strong>。</p>
+      <p>结合这个项目，可以依次思考：</p>
+      <div class="analytics-table" role="region" aria-label="数据生命周期问题与概念" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">问题</th><th scope="col">对应概念</th></tr></thead>
+          <tbody>
+            <tr><td>原始事件保存多久？分钟汇总保存多久？</td><td>数据保留策略</td></tr>
+            <tr><td>删除几百万行，会对数据库产生什么影响?</td><td>批量删除、死元组与 VACUUM</td></tr>
+            <tr><td>能否直接移除过期的一天数据?</td><td>按时间分区</td></tr>
+            <tr><td>原始数据删了，还能回答哪些问题?</td><td>聚合粒度与信息损失</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>项目已实现按需触发的原始事件清理：Vercel 模式的 <code>WIKI_RETENTION_HOURS</code> 默认是 48，但只有按需 Wikipedia 拉取正常结束时才尝试删除过期数据，每次最多 20,000 行；分钟 rollup 不在清理范围内。当前没有时间分区。</p>
+      <p><strong>最值得先理解的是：保留 rollup，为什么还不能放心删除所有原始事件?</strong></p>
+      <p>因为目前 rollup 只保存“数据源 + 分钟 + 事件类型”的数量和值之和。它能回答“昨天每分钟有多少次编辑”，但无法还原“昨天哪些页面被编辑最多”，也无法重新计算精确去重人数。</p>
+      <p>这一步会让你理解：<strong>预聚合用更少的数据换取更快的查询，保留策略则决定未来还能回答哪些问题。</strong></p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="data-lifecycle-explained" lang="zh-CN" aria-labelledby="data-lifecycle-explained-heading">
+      <h2 class="block-heading" id="data-lifecycle-explained-heading">这次我们学习 <strong>Data Lifecycle Management（数据生命周期管理）</strong>。</h2>
+      <p>它要解决的问题是：</p>
+      <p><strong>如果 Wikipedia 事件不断进入 PostgreSQL，数据库越来越大，我们应该保存哪些数据、保存多久，以及在什么时候删除?</strong></p>
+      <p>你之前学过 PostgreSQL Rollup，现在正好可以把它和数据保留策略联系起来。</p>
+      <h3>1. 为什么需要 Data Retention（数据保留策略）？</h3>
+      <p>README 按约 30 条事件/秒估算。下面是持续运行时的数据量估算，不是数据库实测存量；Vercel 按需采集也不保证全天持续运行。</p>
+      <div class="lifecycle-volume">
+        <div><span>每秒</span><strong>30</strong><span>条事件</span></div>
+        <div><span>每天</span><strong>259万</strong><span>条事件</span></div>
+        <div><span>30 天</span><strong>7,776万</strong><span>条事件</span></div>
+      </div>
+      <p>如果没有数据清理机制，原始事件表会持续增长，增加存储成本、备份负担和部分查询的开销。</p>
+      <h4>WIKI_RETENTION_HOURS 如何生效</h4>
+      <p><code>config.py</code> 在模块加载时读取环境变量，<code>Config.WIKI_RETENTION_HOURS</code> 是将字符串转换得到的整数小时数。环境变量改变后，需要让应用进程重新加载配置；它不是每次请求都重新读取的开关。</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">config.py · 实际默认值</p><pre><code class="language-python">ON_VERCEL = bool(os.getenv("VERCEL"))
+WIKI_PULL_ENABLED = os.getenv("WIKI_PULL_ENABLED", "1" if ON_VERCEL else "0") == "1"
+WIKI_RETENTION_HOURS = int(os.getenv("WIKI_RETENTION_HOURS", "48" if ON_VERCEL else "0"))</code></pre></div>
+      <div class="analytics-table" role="region" aria-label="保留配置的实际效果" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">配置或运行方式</th><th scope="col">效果</th></tr></thead>
+          <tbody>
+            <tr><td>VERCEL 环境变量为非空字符串</td><td>未显式覆盖时，WIKI_PULL_ENABLED 默认为 1，WIKI_RETENTION_HOURS 默认为 48。代码判断的是环境变量是否非空。</td></tr>
+            <tr><td>非 Vercel 环境</td><td>这两个默认值分别为 0 和 0，不默认开启按需拉取或原始事件清理。</td></tr>
+            <tr><td>WIKI_RETENTION_HOURS = 0</td><td>跳过清理，保留原始事件；0 不表示立即过期。</td></tr>
+            <tr><td>显式设置正整数，例如 24</td><td>下一次符合条件的按需拉取正常结束后，按 24 小时阈值尝试清理。配置本身不启动后台任务。</td></tr>
+            <tr><td>分钟 Rollup</td><td>当前没有对 event_rollup_minute 实现自动到期清理；删除原始事件不会同步扣减已有 rollup 计数。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>2. 为什么保留 Rollup，还不能完全替代原始数据?</h3>
+      <p>这是这一章最重要的概念。</p>
+      <p>假设你原始事件表里有以下记录：</p>
+      <div class="rollup-example">
+        <h4>Raw Events（原始数据）</h4>
+        <div class="analytics-table" role="region" aria-label="带页面名称的原始事件" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Page</th><th scope="col">Type</th></tr></thead>
+            <tbody>
+              <tr><td>10:01:01</td><td>Python</td><td>edit</td></tr>
+              <tr><td>10:01:12</td><td>Python</td><td>edit</td></tr>
+              <tr><td>10:01:23</td><td>Redis</td><td>edit</td></tr>
+              <tr><td>10:01:40</td><td>PostgreSQL</td><td>edit</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="rollup-transform"><span aria-hidden="true">↓</span> Rollup：按分钟和事件类型聚合</p>
+        <h4>Minute Rollup（聚合数据）</h4>
+        <div class="analytics-table" role="region" aria-label="不含页面名称的分钟聚合" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Minute</th><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Count</th></tr></thead>
+            <tbody><tr><td>10:01</td><td>wikipedia</td><td>edit</td><td>4</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">以上是简化示例，聚合结果不再包含页面名称。</p>
+      </div>
+      <p>现在假设原始事件已经过期，全部被删除，只留下 Rollup。</p>
+      <p>你还能知道什么?</p>
+      <section class="retention-questions" aria-label="Rollup 还能回答哪些问题">
+        <div class="snapshot-demo-header"><strong>Rollup 还能回答哪些问题?</strong><span class="retention-question-index">问题 3/4</span></div>
+        <div class="retention-question-state" aria-live="polite" aria-atomic="true">
+          <h4 class="retention-question-title">10:01 有多少个不同页面被编辑?</h4>
+          <p><span class="retention-answer">不能</span> <span class="retention-question-explanation">4 次编辑不代表 4 个不同页面，原始记录可能重复指向同一页面。</span></p>
+        </div>
+        <div class="snapshot-demo-controls"><button type="button" class="retention-previous">上一个</button><button type="button" class="retention-next">下一个</button></div>
+      </section>
+      <p>这个现象叫 <strong>Information Loss（信息损失）</strong>。</p>
+      <p>Rollup 把很多条记录压缩成少量统计结果，获得更快的查询速度，却失去部分细节。</p>
+      <p>所以，删除原始数据之前，要明确未来还需要回答哪些问题。</p>
+      <h3>3. 原始事件什么时候清理？当前代码怎样执行？</h3>
+      <p><strong>清理发生在按需拉取函数 <code>wikipull.pull()</code> 中，不是事件到期后自动触发的 TTL，也没有独立的定时清理任务。</strong></p>
+      <ol>
+        <li>在轮询模式下，前端选中 <code>wikipedia</code> 且 <code>/api/config</code> 返回 <code>wiki_pull: true</code> 时，立即发起一次 <code>POST /api/ingest/wikipedia?seconds=25</code>，随后每 <code>20_000</code> ms 再尝试一次。</li>
+        <li>后端接口要求 <code>WIKI_PULL_ENABLED</code> 开启；否则返回 404。接口同时接受 GET 和 POST。</li>
+        <li><code>pull()</code> 使用直连数据库上的 <code>pg_try_advisory_lock</code> 避免并发拉取。没有拿到锁的调用返回 <code>status: "busy"</code>，不会执行清理。</li>
+        <li>拿到锁后先运行 <code>_read_stream()</code>，读取并写入一批批事件。只有它正常返回、且 <code>WIKI_RETENTION_HOURS</code> 非零时，才执行一次下面的删除。</li>
+        <li>成功执行删除后，将删除行数放入响应的 <code>pruned</code> 字段，最后释放锁并关闭连接。</li>
+      </ol>
+      <div class="rollup-sql-block">
+        <p class="rollup-sql-label">wikipull.py · 实际清理 SQL</p>
+        <pre><code class="language-sql">DELETE FROM events WHERE id IN (
+    SELECT id FROM events WHERE source = 'wikipedia'
+    AND occurred_at &lt; now() - make_interval(hours =&gt; %s) LIMIT 20000)</code></pre>
+      </div>
+      <p><code>%s</code> 的绑定参数是 <code>cfg.WIKI_RETENTION_HOURS</code>。项目真实表名是 <code>events</code>，时间条件使用事件发生时间 <code>occurred_at</code>，不是写入时间 <code>ingested_at</code>，也不是示例中的 <code>raw_events.created_at</code>。</p>
+      <div class="analytics-table" role="region" aria-label="当前清理行为与边界" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">项目</th><th scope="col">实际行为</th></tr></thead>
+          <tbody>
+            <tr><td>清理范围</td><td>只删除 source = 'wikipedia' 的过期原始事件；不删除 site、demo 数据，不删除 event_rollup_minute。</td></tr>
+            <tr><td>批次上限</td><td>每次符合条件的 pull() 最多删除 20,000 行；没有循环删到清空，也没有 ORDER BY 保证先删最旧的记录。</td></tr>
+            <tr><td>48 小时的含义</td><td>清理时选取 occurred_at 早于数据库当前时间减 48 小时的记录；不是严格保证数据库始终只剩最近 48 小时。</td></tr>
+            <tr><td>没人打开页面</td><td>如果没有其他调用方继续请求按需拉取接口，清理也不会继续执行，过期记录可能留存。</td></tr>
+            <tr><td>拉取失败或未获锁</td><td>_read_stream() 抛异常或调用返回 busy 时，不会运行后面的删除；清理不是 finally 中的必执行步骤。</td></tr>
+            <tr><td>清理失败</td><td>接口会返回错误；此前 ingest() 已提交的事件不因此回滚。清理使用独立的 autocommit 连接，不是整个拉取过程的统一事务。</td></tr>
+            <tr><td>常驻 connector</td><td>connectors/wikipedia.py 通过 /api/events 写入，不调用 wikipull.pull()；仅设置 WIKI_RETENTION_HOURS 不会让常驻采集路径自动清理。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>所以，当过期数据超过单批上限，或没有足够多的成功拉取调用时，清理需要后续调用逐步追赶；修改保留小时数本身不会立即删除历史数据。</p>
+      <h4>DELETE 与 VACUUM：当前实现的维护边界</h4>
+      <p>PostgreSQL 使用 MVCC（多版本并发控制），<code>DELETE</code> 通常不会立即从物理存储中清除所有旧数据。</p>
+      <p>被删除行的旧版本会成为 <strong>Dead Tuples（死元组）</strong>，等条件允许时由 VACUUM 清理并回收空间供数据库复用。普通 VACUUM 主要回收可复用空间，不等于立即把表文件缩小并归还操作系统。</p>
+      <p>当前保留策略代码只执行有上限的 DELETE，没有接着显式运行 VACUUM。数据库实际的 autovacuum 行为取决于部署配置；<code>bench_query.py</code> 中的 <code>VACUUM ANALYZE</code> 用于基准测试准备，不是生产清理调度。</p>
+      <h4>时间分区：当前尚未实现</h4>
+      <p><strong><code>schema.sql</code> 把 <code>events</code> 和 <code>event_rollup_minute</code> 创建为普通表，没有 <code>PARTITION BY</code>、子分区创建或自动删除分区的逻辑。现有 BRIN 和复合 B-tree 索引不等于时间分区。</strong></p>
+      <p>下面仅展示未来可采用的按日期分区方案，不代表当前项目的表结构：</p>
+      <figure class="lifecycle-partitions" aria-label="未来方案：events 按天分区示意">
+        <div class="lifecycle-parent"><strong>events（未来分区方案，尚未实现）</strong></div>
+        <div class="lifecycle-partition-arrow" aria-hidden="true">↓</div>
+        <div class="lifecycle-partition-grid">
+          <div><span>Nov 18</span><strong class="lifecycle-expired">过期示例</strong></div>
+          <div><span>Nov 19</span><strong class="lifecycle-kept">保留</strong></div>
+          <div><span>Nov 20</span><strong class="lifecycle-kept">保留</strong></div>
+        </div>
+        <figcaption>未来方案示意，当前未实现。若采用每天分区，必须按精确保留时间与分区边界判断可删除的分区。</figcaption>
+      </figure>
+      <p>如果一个完整的日期分区已经过期，可以通过 <code>DROP TABLE</code> 删除该分区（或先 <code>DETACH PARTITION</code>）。</p>
+      <p>这样通常比逐行删除几百万条记录效率更高。</p>
+      <p>但要注意：如果保留时间是精确的 48 小时，而分区按自然日划分，就需要处理分区边界，不能随意删除仍在保留期内的数据。</p>
+      <h3>4. 和你之前学的内容有什么关系?</h3>
+      <div class="analytics-table" role="region" aria-label="数据生命周期与相关技术" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">技术</th><th scope="col">解决的问题</th></tr></thead>
+          <tbody>
+            <tr><td>PostgreSQL Rollup</td><td>历史统计查询太慢</td></tr>
+            <tr><td>Retention Policy</td><td>数据持续增长，占用太多存储</td></tr>
+            <tr><td>VACUUM</td><td>清理死元组、回收可复用空间</td></tr>
+            <tr><td>Partitioning（尚未实现）</td><td>未来可用来管理和删除整批过期数据；当前仍使用有限行数的 DELETE。</td></tr>
+            <tr><td>Idempotency</td><td>事件重试时避免重复写入或统计</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>这里还有一个容易忽略的联系：</p>
+      <p>未来实现 Event ID 去重时，如果去重记录随原始事件一起被删除，那么很久以前的事件再次被发送时，系统就可能无法识别它已经处理过。当前代码尚未实现 Event ID 幂等去重，这里是设计时需要考虑的联系。</p>
+      <p>因此 <strong>数据保留时间与去重窗口也需要协调设计</strong>。</p>
+      <h3>5. 最后记住这三个问题</h3>
+      <p>每次设计数据存储策略时，可以依次问自己：</p>
+      <ol>
+        <li><strong>What to store?</strong> — 保存原始数据，还是聚合数据，还是两者都保存?</li>
+        <li><strong>How long to store?</strong> — 原始事件保存 48 小时、7 天，还是更久?</li>
+        <li><strong>How to delete efficiently?</strong> — 使用批量 DELETE，还是按时间 Partition?</li>
+      </ol>
+      <p>最重要的一句话：</p>
+      <p><strong>Rollup improves query performance by sacrificing detail. Retention controls how long that detail remains available.</strong></p>
+      <p>Rollup 通过牺牲部分细节来提升查询速度；Retention 决定这些细节还能被保留多久。</p>
+      <p>你学到这里，其实已经覆盖了一个实时数据分析系统从<strong>采集、存储、广播、故障恢复、性能优化，到长期数据维护</strong>的主要设计思路。</p>
+      <p class="note">本节代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/config.py#L40-L46">config.py · 配置默认值</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/wikipull.py#L54-L81">wikipull.py · 拉取与清理</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py#L163-L173">按需拉取接口</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js#L177-L187">前端触发</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/schema.sql">schema.sql · 普通表与索引</a>。</p>
+    </article>
+
+    <article class="pubsub-notes" id="observability-intro" lang="zh-CN" aria-labelledby="observability-heading">
+      <h2 class="block-heading" id="observability-heading">建议下一步理解 <strong>可观测性与告警</strong>：系统上线后，如何及时知道它坏了，以及坏在哪里?</h2>
+      <p>你已经理解压测时怎么找瓶颈；现在可以进一步思考：<strong>没有人盯着系统时，怎样判断它仍然正常?</strong></p>
+      <p>结合这个项目，重点区分三种“正常”：</p>
+      <div class="analytics-table"><table><thead><tr><th>层次</th><th>项目中的切入点</th><th>能说明什么</th></tr></thead><tbody>
+        <tr><td>进程活着</td><td><code>/healthz</code></td><td>Flask 还能响应请求。</td></tr>
+        <tr><td>依赖可用</td><td><code>/readyz</code></td><td>PostgreSQL，以及配置了的 Redis，可以访问。</td></tr>
+        <tr><td>数据链路正常</td><td>需要进一步监控事件流</td><td>新事件正在被采集、入库并送达浏览器。</td></tr>
+      </tbody></table></div>
+      <p><strong>最值得研究的是：健康检查全部通过，仪表盘为什么仍可能不更新?</strong></p>
+      <p>例如 Wikipedia 采集器停止了，但后端、数据库和 Redis 都正常。这时前两个检查仍可能通过，所以还需要观察：</p>
+      <ul><li><strong>输入速率：</strong>最近一分钟接收了多少事件?</li><li><strong>数据新鲜度：</strong>距离最近一次成功入库过去多久?</li><li><strong>交付质量：</strong>客户端队列丢了多少帧?</li><li><strong>处理延迟：</strong>入库与推送是否越来越慢?</li></ul>
+      <p>代码可以先看 <code>metrics.py</code>，再看 <code>hub.py</code>。项目已经定义了入库数量、批次耗时、连接数和发送帧数；但客户端的 <code>dropped</code> 目前只是内存计数，没有暴露为 Prometheus 指标。</p>
+      <p>这一步的核心是学会把“服务能访问”进一步变成可衡量的目标：<strong>数据多久更新一次、延迟多高、允许漏多少，以及何时需要告警</strong>。</p>
+    </article>
+    <article class="pubsub-notes rollup-guide" id="observability-explained" lang="zh-CN" aria-labelledby="observability-explained-heading">
+      <h2 class="block-heading" id="observability-explained-heading">这次我们学习 <strong>Observability（可观测性）</strong>和 <strong>Alerting（告警）</strong>。</h2>
+      <p>之前学习的 Performance Testing 主要回答：<strong>系统能承受多大的负载?</strong></p>
+      <p>现在要回答的是：<strong>系统上线后，没有人在监控它时，我们怎么知道它是否正常运行，以及问题发生在哪里?</strong></p>
+      <h3>1. 首先理解什么是 Observability</h3>
+      <p><strong>Observability = 通过系统产生的数据，了解系统内部正在发生什么。</strong></p>
+      <p>假设你的 Wikipedia Dashboard 已经部署上线：</p>
+      <figure class="observability-chain"><div><strong>Flask Backend</strong><span>✓ 服务仍在运行</span></div><span aria-hidden="true">↓</span><div><strong>PostgreSQL + Redis</strong><span>✓ 依赖连接正常</span></div><span aria-hidden="true">↓</span><div class="observability-warning"><strong>Wikipedia Dashboard</strong><span>⚠ 已经 10 分钟没有新事件</span></div><figcaption>假设场景，用于说明健康检查与业务链路监控的区别。</figcaption></figure>
+      <p><strong>Backend 正常，Database 正常，Redis 也正常，但 Dashboard 为什么不更新?</strong></p>
+      <p>可能是 Wikipedia Collector（采集器）停止了，也可能是订阅、推送或前端更新链路异常。需要结合各环节证据定位。</p>
+      <p><strong>Service is healthy ≠ System is working correctly.</strong></p><p>服务存活，不代表整个业务数据链路正常。</p>
+      <h3>2. /healthz、/readyz 与 /metrics 实际做什么?</h3>
+      <div class="analytics-table"><table><thead><tr><th>检查</th><th>当前代码实际执行</th><th>边界</th></tr></thead><tbody>
+        <tr><td><code>/healthz</code> · Liveness</td><td>返回 HTTP 200 和 JSON <code>{"status":"ok"}</code>，没有执行数据库或 Redis 查询。</td><td>提供基本响应，不检查依赖或事件流。</td></tr>
+        <tr><td><code>/readyz</code> · Readiness</td><td>先判断 <code>r() is not None</code>：存在 Redis 客户端才执行 <code>r().ping()</code>；然后从连接池取得 PostgreSQL 连接并执行 <code>SELECT 1</code>。全部正常返回 HTTP 200 和 <code>{"status":"ready"}</code>；任一操作抛异常，返回 HTTP 503 和 <code>{"status":"not-ready","error":"异常文本"}</code>。</td><td>Postgres-only 模式跳过 Redis；不验证真实写入、采集器、Pub/Sub 订阅或浏览器收到消息。</td></tr>
+        <tr><td><code>/metrics</code> · 指标导出</td><td>调用 <code>generate_latest()</code>，返回 HTTP 200、默认注册表的 Prometheus 指标文本，以及 <code>CONTENT_TYPE_LATEST</code> 对应的 Content-Type。</td><td>不是健康检查：不会在请求时执行 Redis PING、SELECT 1 或验证事件流；返回 200 不代表依赖或业务链路正常。</td></tr>
+        <tr><td>Data Pipeline Monitoring</td><td>需要继续补齐输入、成功入库时间和客户端交付监控。</td><td>当前没有完整的端到端业务健康检查。</td></tr>
+      </tbody></table></div>
+      <p><code>/readyz</code> 的检查是顺序执行的：Redis PING 抛异常时，后面的数据库检查不会运行。<code>REDIS_URL</code> 为空时跳过 Redis 是预期的 Postgres-only 行为；已配置 Redis 但连接失败时返回 503，不会自动退化为跳过检查。SELECT 1 也不检查业务表结构或写权限。</p>
+      <p><strong>Liveness（存活性）：</strong>这个服务是否还活着? <strong>Readiness（就绪性）：</strong>这个服务现在是否具备接收流量的基本条件?</p>
+      <p>项目的 <code>k8s/20-backend.yaml</code> 已配置这两个 Probe：liveness 在启动 10 秒后每 10 秒检查，readiness 每 5 秒检查、失败阈值为 2。Kubernetes 可以据此重启不健康容器，或让未就绪 Pod 暂时退出服务流量。</p>
+      <p>但是，这两种检查都不能代替端到端的业务监控。</p>
+      <h3>3. Metrics 是什么？项目实际暴露了哪些指标?</h3>
+      <p><strong>Metrics（指标）就是用数字描述系统的运行状态。</strong>当前 <code>/metrics</code> 通过 <code>generate_latest()</code> 输出 Prometheus 格式；下面四项是 <code>metrics.py</code> 定义的应用指标。它不是从数据库重新汇总统计，而是导出当前进程已经记录的指标值。默认注册表还可包含 prometheus-client 自动注册的 Python GC、Python 运行时和进程指标，具体可用项取决于运行平台；这些不是本项目单独实现的业务检查。</p>
+      <div class="analytics-table"><table><thead><tr><th>指标</th><th>实际更新位置与含义</th><th>不能直接代表什么</th></tr></thead><tbody>
+        <tr><td><code>events_ingested_total</code> · Counter</td><td>ingest 成功走到末尾后按批次事件数量增加；无 Redis 模式在数据库提交后增加。</td><td>无 source 标签，不能直接区分 Wikipedia 与 demo；没有 Event ID 去重，重试可能重复累计。</td></tr>
+        <tr><td><code>ingest_batch_seconds</code> · Histogram</td><td>从 ingest 开始到数据库和 Redis 操作结束的批次耗时，单位秒；无 Redis 模式只覆盖数据库及前后处理。</td><td>不是纯 SQL 耗时，不含进入 ingest 之前的请求校验，也不包含 WebSocket 交付或浏览器渲染。</td></tr>
+        <tr><td><code>ws_clients</code> · Gauge</td><td>Hub register / unregister 时设置为当前 worker 的连接数。</td><td>不是整个集群连接总数，也不能证明消息已交付。</td></tr>
+        <tr><td><code>ws_frames_sent_total</code> · Counter</td><td>WebSocket 循环中 conn.send(frame) 返回后加 1，含 events、stats 和 ping；初始 hello 在循环外，不计入。</td><td>不是事件数量；一个帧可能有多条事件，也没有浏览器应用层确认。</td></tr>
+      </tbody></table></div>
+      <p>Histogram 在文本中展开为 <code>ingest_batch_seconds_bucket{le="…"}</code>、<code>ingest_batch_seconds_sum</code> 和 <code>ingest_batch_seconds_count</code>；端点不会直接输出一个已算好的 p95。百分位需要由采集后的桶数据计算，精度受桶边界影响。Counter 的 <code>_total</code> 是累计值，不是每秒速率。</p>
+      <p><strong>一个容易误读的地方：</strong>PostgreSQL 提交成功后，如果 Redis 操作抛错，代码不会走到这两个入库指标的更新位置。因此它们也不能作为“所有已提交数据库事件”的完整账本；失败批次同样不会被这个耗时 Histogram 记录。</p>
+      <p>Ingestion Rate 可以从 Counter 的时间变化计算，例如 <code>rate(events_ingested_total[1m])</code>；这不是单独定义的速率 Gauge。现有无标签指标也不足以做按 source 的采集停流告警。</p>
+      <p><strong>Dropped Frames：</strong><code>Client.offer()</code> 在队列满时执行 <code>self.dropped += 1</code>，仅保留在客户端对象内存里，连接释放后没有持久记录。Hub inbox 满时还会直接跳过批次，没有对应计数；两处都尚未暴露为 Prometheus 指标。</p>
+      <p><strong>Data Freshness：</strong>建议进一步记录每个 source 最近成功提交的时间，再计算距今多久；当前没有这个专用指标。不能只看历史事件的 occurred_at，把事件发生时间与成功入库时间混为一谈。</p>
+      <p>这些指标属于进程内状态，进程重启会重置。<code>gunicorn.conf.py</code> 默认 <code>WEB_CONCURRENCY=2</code>，而当前没有配置 Prometheus Python 的多进程指标聚合。一次 /metrics 请求由其中一个 worker 响应，重复抓取可能落到不同 worker；单个响应不是整个 Pod 或集群的合计。仅在 Prometheus 中把不同 Pod 相加，也不能补回 Pod 内未抓到的其他 worker 数据。</p>
+      <h3>4. 一个实际监控场景（教学演示）</h3>
+      <p>假设 Wikipedia 平均每秒有 30 条事件。下面切换场景，理解不同指标如何帮助定位问题：</p>
+      <section class="observability-demo" aria-label="实时监控模拟">
+        <h4>实时监控模拟 <small>示例数据</small></h4>
+        <fieldset><legend>选择一个系统状态</legend>
+          <label><input type="radio" name="observability-state" value="normal" checked> 正常运行</label>
+          <label><input type="radio" name="observability-state" value="collector"> Wikipedia 采集器停止</label>
+          <label><input type="radio" name="observability-state" value="slow"> 浏览器处理太慢</label>
+          <label><input type="radio" name="observability-state" value="database"> PostgreSQL 写入变慢</label>
+        </fieldset>
+        <div class="observability-values" aria-live="polite"></div>
+        <p class="observability-status" role="status"></p>
+        <p class="note">上述数值和异常阈值仅用于理解监控逻辑，并非项目实测结果或现有告警配置。本演示不访问后端；新鲜度与丢帧数也不是从 /metrics 读取的。</p>
+      </section>
+      <p><strong>不同指标可以帮助我们定位不同层次的问题。</strong></p>
+      <p>例如，连接数仍然是 120，不代表事件一定被成功推送；入库速率正常，也不代表浏览器没有丢帧。</p>
+      <h3>5. Observability 和 Alerting 有什么区别?</h3>
+      <ul><li><strong>Observability：</strong>让你看到系统发生了什么。</li><li><strong>Alerting：</strong>当指标达到异常条件时，主动通知你。</li></ul>
+      <p>例如，可以设计这样的告警规则；<strong>以下都是未来方案，当前仓库没有实现这些规则</strong>：</p>
+      <div class="analytics-table"><table><thead><tr><th>告警条件（示例）</th><th>可能说明</th><th>还需要什么</th></tr></thead><tbody>
+        <tr><td>连续 2 分钟没有成功入库事件</td><td>采集器或入库链路异常</td><td>按 source 的提交计数、正常流量基线及采集运行状态。</td></tr>
+        <tr><td>数据新鲜度超过 60 秒</td><td>Dashboard 数据可能已过时</td><td>最近成功提交时间指标。</td></tr>
+        <tr><td>Dropped Frames 持续增加</td><td>客户端消息交付跟不上</td><td>队列丢弃 Counter，覆盖客户端队列与 Hub inbox。</td></tr>
+        <tr><td>p95 批次处理耗时超过 500 ms</td><td>数据库、Redis 或其他 ingest 环节可能变慢</td><td>Histogram 抓取与聚合规则；进一步拆分各阶段耗时才能定位。</td></tr>
+      </tbody></table></div>
+      <p>这些阈值不是固定标准，需要结合正常流量、实际压测和业务可接受的延迟设置，避免误报。告警还应考虑异常持续时间，避免因为某一秒的短暂波动就频繁通知。</p>
+      <h3>6. Prometheus 和 Grafana 在这里做什么?</h3>
+      <p><strong>Prometheus：</strong>定期抓取并保存 Metrics，根据配置的规则评估告警；通知通常还需要配合 Alertmanager 等通知组件。</p>
+      <p><strong>Grafana：</strong>把 Metrics 可视化，展示延迟、吞吐量和资源曲线，也可以配置告警。</p>
+      <p><strong>项目当前的落点：</strong>已有 prometheus-client 依赖、四个应用指标和 /metrics；Kubernetes Deployment 带有抓取路径 /metrics、端口 5000 的 prometheus.io 注解。但注解需要抓取方配置支持，不会自动部署监控系统。</p>
+      <p>当前仓库未提供 Prometheus 服务与 scrape 配置、Grafana Dashboard、Alertmanager 或告警规则。要真正发现漏帧或整条链路停止的问题，还需要补齐关键指标，并配置实际的监控与告警系统。</p>
+      <h4>仓库配置状态：哪些已经接上，哪些还没有?</h4>
+      <div class="analytics-table" role="region" aria-label="监控与告警配置状态" tabindex="0"><table><thead><tr><th>组件</th><th>当前仓库状态</th><th>实际含义</th></tr></thead><tbody>
+        <tr><td>应用指标导出</td><td>已实现：prometheus-client、metrics.py、GET /metrics。</td><td>提供当前 worker 的指标文本；不保存长期历史，也不主动通知。</td></tr>
+        <tr><td>Kubernetes 健康探针</td><td>已配置：/healthz 和 /readyz。</td><td>用于容器存活与服务就绪判断，不是业务停流告警。</td></tr>
+        <tr><td>Prometheus 抓取提示</td><td>已配置：Deployment 的 Pod 模板注解 <code>prometheus.io/scrape: "true"</code>、端口 <code>5000</code>、路径 <code>/metrics</code>。</td><td>只有外部 Prometheus 的服务发现与 relabel 配置识别这些注解时，才会发生实际抓取。</td></tr>
+        <tr><td>Prometheus 服务与抓取任务</td><td>未提供。</td><td>Docker Compose 与 k8s 清单没有部署 Prometheus，也没有 scrape_configs、ServiceMonitor 或 PodMonitor 配置。</td></tr>
+        <tr><td>Grafana</td><td>未提供。</td><td>没有 Grafana 服务、数据源 provisioning 或 Dashboard 配置。</td></tr>
+        <tr><td>告警评估与通知</td><td>未提供。</td><td>没有 PrometheusRule、告警规则文件、Grafana 告警规则或 Alertmanager 接收渠道；本页阈值只是设计示例。</td></tr>
+      </tbody></table></div>
+      <p>以上结论描述仓库代码与部署清单，不能据此判断仓库外的运行环境是否另行安装了监控服务。本次没有查询线上监控配置，也没有部署新的监控组件。</p>
+      <h3>7. 检查你是否理解</h3>
+      <form class="websocket-quiz"><p>假设你的 Wikipedia Dashboard：</p><ul><li><code>/healthz</code> 返回 200 OK。</li><li><code>/readyz</code> 返回 200 OK。</li><li>PostgreSQL、Redis 都可以访问。</li><li>但最近 10 分钟没有任何新事件入库。</li></ul>
+        <fieldset><legend>最合理的下一步是什么?</legend><label><input type="radio" name="observability-answer" value="a"> A. 增加更多 Backend Pods</label><label><input type="radio" name="observability-answer" value="b"> B. 检查 Wikipedia Collector、输入事件速率和入库链路</label><label><input type="radio" name="observability-answer" value="c"> C. 增加 Redis Cache 大小</label></fieldset>
+        <p class="websocket-quiz-feedback" role="status" hidden>✓ 正确！健康检查通过后，仍需要沿业务数据链路检查事件在哪里停止。</p>
+      </form>
+      <p>这一章最重要的一句话：</p><p><strong>Monitoring tells you whether your system is running. Observability helps you understand whether it is working correctly and why it fails.</strong></p>
+      <p>监控帮助你发现异常，可观测性帮助你理解异常发生在哪里、为什么发生。</p>
+      <p>这也是 Backend Engineer 从“能开发功能”进阶到“能维护生产环境系统”的重要一步。</p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/metrics.py">metrics.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingest.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">hub.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">健康检查、/metrics 与 WebSocket 发送</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/k8s/20-backend.yaml">Kubernetes probes 与抓取注解</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/gunicorn.conf.py">Gunicorn worker 配置</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/docker-compose.yml">Docker Compose 服务清单</a>。</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+<script src="../../assets/js/websocket-quiz.js"></script>
+<script src="../../assets/js/snapshot-demo.js"></script>
+<script src="../../assets/js/idempotency-demo.js?v=consistency-code-1"></script>
+<script src="../../assets/js/load-testing-demo.js?v=source-performance-1"></script>
+<script src="../../assets/js/retention-questions.js"></script>
+<script src="../../assets/js/observability-demo.js?v=1"></script>
+</body>
+</html>

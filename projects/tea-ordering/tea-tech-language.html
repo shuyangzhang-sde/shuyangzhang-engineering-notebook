@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tea Ordering System project notebook.">
+<title>Language / runtime — Tea Ordering System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+<style>
+.ts-section{margin-top:44px;scroll-margin-top:90px}.ts-section h3{font-size:25px;line-height:1.4;margin-bottom:16px}.ts-section p{line-height:1.85}.ts-section pre{overflow-x:auto;max-width:100%;padding:18px;border:1px solid var(--rule);border-radius:10px;background:#f6f7f8;line-height:1.65;white-space:pre}.ts-section pre code{font-weight:400;font-size:14px;overflow-wrap:normal}.ts-section .code-source{font-size:13px;color:var(--muted);margin:20px 0 8px;overflow-wrap:anywhere}.ts-section pre{margin-top:0}.analytics-table table{min-width:620px}
+.node-topic{margin-top:34px}.node-topic h3{font-size:23px;line-height:1.5}#nodejs>h2{font-size:30px;margin-top:56px;scroll-margin-top:90px}#nodejs{scroll-margin-top:90px}</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Language / runtime</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./tea-ordering-system.html" title="Tea Ordering System">Tea Ordering System</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./tea-ordering-system.html">Overview</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./tea-architecture.html">Architecture</a></div></div><ul class="topic-list"><li><a title="Local runtime" href="./tea-architecture-local-runtime.html">Local runtime</a></li><li><a title="AWS deployment" href="./tea-architecture-aws-deployment.html">AWS deployment</a></li><li><a title="Code modules" href="./tea-architecture-code-modules.html">Code modules</a></li><li><a title="Data &amp; cache" href="./tea-architecture-data-storage.html">Data &amp; cache</a></li><li><a title="Realtime updates" href="./tea-architecture-realtime-updates.html">Realtime updates</a></li><li><a title="Order lifecycle" href="./tea-architecture-order-lifecycle.html">Order lifecycle</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./tea-benchmarks.html">Benchmarks</a></div></li><li><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./tea-bq.html">BQ</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">05</span><a title="Tech Stack" href="./tea-tech-stack.html">Tech Stack</a></div></div><ul class="topic-list"><li><a title="Language / runtime" href="./tea-tech-language.html" aria-current="page">Language / runtime</a></li><li><a title="Monorepo" href="./tea-tech-monorepo.html">Monorepo</a></li><li><a title="Backend" href="./tea-tech-backend.html">Backend</a></li><li><a title="Frontend" href="./tea-tech-frontend.html">Frontend</a></li><li><a title="Data" href="./tea-tech-data.html">Data</a></li></ul></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="AWS" href="./tea-aws.html">AWS</a></div></div><ul class="topic-list aws-topics"><li><div class="topic-row"><a title="CloudFront + S3" href="./tea-aws-cloudfront-s3.html">CloudFront + S3</a><div class="concepts"><ul><li><a title="CloudFront" href="./tea-aws-cloudfront.html">CloudFront</a></li><li><a title="S3" href="./tea-aws-s3.html">S3</a></li></ul></div></div></li><li><a title="API Gateway REST API" href="./tea-aws-rest-api.html">API Gateway REST API</a></li><li><a title="API Gateway WebSocket + DynamoDB" href="./tea-aws-websocket-dynamodb.html">API Gateway WebSocket + DynamoDB</a></li></ul></div></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics">
+  <section class="chapter" id="tea-tech-language">
+    <p class="breadcrumb">Tea Ordering System<span>/</span><a href="./tea-tech-stack.html">Tech Stack</a><span>/</span>Language / runtime</p>
+    <h1>Language / runtime</h1>
+    <h2 id="typescript">TypeScript</h2>
+<p class="lead">TypeScript 把商品、订单和业务接口的约定写进代码，让顾客端、员工端和后端按同一套模型协作。</p>
+<p>这个项目的价值最容易从一次下单看出来：菜单用 <code>Product</code> 描述可选项，前端记录选择，后端校验后生成 <code>OrderItem</code>，再通过仓储写入数据库。类型负责开发时的约束，实际请求仍由后端检查。</p>
+<div class="analytics-table"><table><thead><tr><th scope="col">功能</th><th scope="col">项目中的用途</th><th scope="col">为什么这样用</th></tr></thead><tbody>
+<tr><th scope="row">共享类型与 type-only import</th><td>共享 Product、Order、OrderStatus</td><td>前后端与脚本共用领域字段</td></tr>
+<tr><th scope="row">可辨识联合、交叉类型、类型收窄</th><td>饮品、甜点、冰淇淋使用不同字段</td><td>按类别访问对应的定制选项</td></tr>
+<tr><th scope="row">字面量、as const、Record</th><td>糖度、规格和订单状态转换表</td><td>限制可选值，并检查状态表是否完整</td></tr>
+<tr><th scope="row">interface、implements、Promise</th><td>仓储与 HTTP 处理器边界</td><td>复用业务逻辑，替换存储或运行环境</td></tr>
+<tr><th scope="row">泛型</th><td>API 返回类型、定制项校验函数</td><td>复用逻辑时保留具体数据类型</td></tr>
+<tr><th scope="row">Omit、索引访问类型、React 泛型</th><td>购物车输入、回调和 Context</td><td>从已有模型派生约定，减少重复声明</td></tr>
+<tr><th scope="row">unknown、null 检查、类型收窄</th><td>处理请求输入、未找到的订单和异常</td><td>在使用数据前明确检查边界</td></tr>
+<tr><th scope="row">strict 与声明文件</th><td>统一编译配置、导出共享包类型</td><td>在开发阶段发现不匹配，适配不同构建环境</td></tr>
+</tbody></table></div><section class="ts-section" id="shared-model"><h3>共享领域模型：一处定义，多处使用</h3><p><code>@teahouse/shared</code> 导出商品、订单和状态机。前端 API、后端处理器、数据库映射以及菜单种子脚本使用这些定义。修改订单字段时，引用方会在重新进行类型检查时发现不匹配。</p><p class="code-source">packages/frontend/src/api/client.ts · L7 · 源码节选</p><pre><code>import type { IceLevel, Order, OrderStatus, Product, Scoop, Size, SugarLevel, Topping } from &#x27;@teahouse/shared&#x27;;</code></pre><p><code>import type</code> 只引入编译时类型，不生成对应的运行时导入；状态机函数和类别常量则是运行时值，需要普通导入。共享包通过 <code>declaration: true</code> 生成 <code>.d.ts</code>，并由 <code>package.json</code> 的 <code>types</code> 和 <code>exports</code> 暴露给使用方。</p><p>这里共享的是领域模型，HTTP 合约尚未全部统一：前端的 <code>NewOrderItem</code> 与后端的 <code>ItemInput</code> 仍分别定义，<code>HandlerResponse.body</code> 也保留为 <code>unknown</code>。</p></section><section class="ts-section" id="product-union"><h3>用 category 决定哪些字段存在</h3><p>饮品可以选糖度和冰量，冰淇淋只能选单球或双球，甜点没有这些饮品选项。如果把所有字段都写成可选属性，代码就很难知道当前商品究竟应该有哪些字段。</p><p><code>Product</code> 用 <code>category</code> 区分三个分支，并用交叉类型 <code>ProductBase &amp; {...}</code> 复用商品 ID、名称和价格。<code>OrderItem</code> 用相同方式表示已选择的选项。四个饮品分区共用同一组字段，因此合并在一个分支里。</p><p class="code-source">packages/shared/src/types.ts · L81 · 源码节选</p><pre><code>  | (ProductBase &amp; {
+      category: &#x27;matcha_gelato&#x27;;
+      scoops: Scoop[]; // offered serving sizes, e.g. [&#x27;single&#x27;, &#x27;double&#x27;]
+      allergens: string[];
+    });</code></pre><p>检查类别后，TypeScript 会收窄类型。数据库映射就是一个实际例子：</p><p class="code-source">packages/backend/src/db/row-mapping.ts · L134 · 源码节选</p><pre><code>  if (p.category === &#x27;tea_desserts&#x27;) {
+    cols.allergens = p.allergens.join(&#x27;,&#x27;);
+    cols.shelf_life_d = p.shelfLifeDays;
+  } else if (p.category === &#x27;matcha_gelato&#x27;) {
+    cols.scoops = p.scoops.join(&#x27;,&#x27;);
+    cols.allergens = p.allergens.join(&#x27;,&#x27;);
+  } else {
+    // one of the four drink shelves
+    cols.sugar_levels = p.sugarLevels.join(&#x27;,&#x27;);
+    cols.default_sugar_level = p.defaultSugarLevel;
+    cols.ice_levels = p.iceLevels.join(&#x27;,&#x27;);
+    cols.default_ice_level = p.defaultIceLevel;
+    cols.sizes = p.sizes.join(&#x27;,&#x27;);
+    cols.toppings_json = JSON.stringify(p.toppings);
+    cols.caffeine_mg = p.caffeineMg ?? null;
+  }</code></pre><p>进入冰淇淋分支后可以读取 <code>p.scoops</code>；在这个分支直接读取 <code>p.sugarLevels</code> 会产生类型错误。前端 <code>MenuPage.tsx</code> 的 <code>CustomizeSheet</code> 也先判断类别，再读取商品支持的选项。</p><p>这约束的是正常参与类型检查的代码。TypeScript 的结构类型并不会把对象变成运行时的“封闭结构”，断言或外部 JSON 仍可绕过约束；后端因此还会拒绝甜点和冰淇淋携带饮品定制字段。</p></section><section class="ts-section" id="literal-state"><h3>固定选项与订单状态：让拼写和遗漏尽早暴露</h3><p>糖度使用 <code>0 | 25 | 50 | 75 | 100</code>，杯型使用 <code>'small' | 'medium' | 'large'</code>。代码不能把任意数字或字符串当成合法选项。具体商品是否供应某一项，仍由运行时的商品数据决定。</p><p>订单状态先定义成只读字面量数组，再从数组推导联合类型：</p><p class="code-source">packages/shared/src/status.ts · L6 · 源码节选</p><pre><code>export const ORDER_STATUSES = [
+  &#x27;CREATED&#x27;,
+  &#x27;PAID&#x27;,
+  &#x27;PREPARING&#x27;,
+  &#x27;READY&#x27;,
+  &#x27;PICKED_UP&#x27;,
+  &#x27;CANCELLED&#x27;,
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** Legal next-states for each status. Terminal states (PICKED_UP, CANCELLED) map to []. */
+export const LEGAL_TRANSITIONS: Record&lt;OrderStatus, readonly OrderStatus[]&gt; = {
+  CREATED: [&#x27;PAID&#x27;, &#x27;CANCELLED&#x27;],
+  PAID: [&#x27;PREPARING&#x27;, &#x27;CANCELLED&#x27;],
+  PREPARING: [&#x27;READY&#x27;],
+  READY: [&#x27;PICKED_UP&#x27;],
+  PICKED_UP: [],
+  CANCELLED: [],
+};</code></pre><p><code>as const</code> 保留每个状态的字面量类型；<code>(typeof ORDER_STATUSES)[number]</code> 取得数组元素类型。<code>Record</code> 要求每个状态都有转换表条目，目标值也只能来自 <code>OrderStatus</code>。新增状态却遗漏对应条目时，会出现类型错误。</p><p>不过 <code>Record</code> 不会自动判断业务规则是否正确。真正禁止 <code>CREATED → READY</code> 的是运行时的 <code>assertTransition()</code>；防止两个请求覆盖同一次状态变化的是 SQL 中的旧状态条件。<code>readonly</code> 是编译时约束，也不会自动冻结 JavaScript 对象。</p></section><section class="ts-section" id="interfaces"><h3>接口隔开业务、存储和 HTTP 适配器</h3><p>处理器依赖 <code>OrderRepository</code>，由 MySQL 实现和 Redis 缓存包装实现这套接口。业务只关心“创建订单”“读取订单”，不需要知道缓存命中或 SQL 的细节。</p><p class="code-source">packages/backend/src/repositories/order-repository.ts · L12 · 源码节选</p><pre><code>export interface OrderRepository {
+  createOrder(input: CreateOrderInput): Promise&lt;Order&gt;;
+  getOrderById(orderId: string): Promise&lt;Order | null&gt;;
+  listOrdersByCustomer(customerId: string, limit: number): Promise&lt;Order[]&gt;;
+  updateOrderStatus(
+    orderId: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    extras?: StatusUpdateExtras,
+  ): Promise&lt;void&gt;;
+  listActiveOrders(): Promise&lt;Order[]&gt;;
+  listActivePickupCodes(): Promise&lt;string[]&gt;;
+}</code></pre><p><code>implements OrderRepository</code> 检查类是否提供所需方法。<code>Promise&lt;Order | null&gt;</code> 同时表达异步操作和“订单可能不存在”；调用方使用订单前需要处理 <code>null</code>。选择 <code>mysql</code> 或 <code>mysql-cached</code> 时，处理器的调用方式保持一致。</p><p>HTTP 层也采用同样的边界：Express 适配器和 Lambda 适配器都构造 <code>HandlerRequest</code>，再调用同一组处理器。类型约定帮助两种环境对接，实际认证和权限判断仍由适配器与业务代码执行。</p></section><section class="ts-section" id="generics"><h3>泛型：复用函数，同时保留具体结果类型</h3><p>前端用一个 <code>api&lt;T&gt;()</code> 统一处理请求头、错误和 JSON 响应。调用菜单接口时指定 <code>Product[]</code>，读取订单时指定 <code>Order</code>，页面就能得到对应字段的类型提示。</p><p class="code-source">packages/frontend/src/api/client.ts · L59 · 源码节选</p><pre><code>export const getMenu = () =&gt; api&lt;Product[]&gt;(&#x27;/menu&#x27;);</code></pre><p class="code-source">packages/frontend/src/api/client.ts · L72 · 源码节选</p><pre><code>export const getOrder = (orderId: string) =&gt; api&lt;Order&gt;(`/orders/${orderId}`);</code></pre><p>这里的 <code>T</code> 是调用方声明的返回类型。实现最后使用 <code>return body as T</code>，因此它不会验证服务端 JSON 是否真的符合 <code>Product[]</code> 或 <code>Order</code>。</p><p>后端的泛型则结合了实际检查：同一个函数验证杯型、糖度、冰量和球数，成功后返回该组选项的类型。</p><p class="code-source">packages/backend/src/handlers/create-order.ts · L87 · 源码节选</p><pre><code>function requireMember&lt;T extends Size | SugarLevel | IceLevel | Scoop&gt;(
+  value: unknown,
+  allowed: readonly T[],
+  field: string,
+  productName: string,
+): T {
+  if (!allowed.includes(value as T)) {
+    throw badRequest(
+      `invalid ${field} for ${productName}: ${JSON.stringify(value)} (allowed: ${allowed.join(&#x27;, &#x27;)})`,
+    );
+  }
+  return value as T;
+}</code></pre><p><code>T extends ...</code> 限制函数处理的选项类型，<code>readonly T[]</code> 表示函数不会通过这个参数修改选项数组。真正保证输入属于当前商品选项的是 <code>allowed.includes(...)</code>，而不是 <code>value as T</code>。</p></section><section class="ts-section" id="react-derived"><h3>购物车：从现有类型派生输入与回调</h3><p>购物车条目的 <code>key</code> 由购物车自己生成，调用方只提供商品和选项。因此 <code>add</code> 接收 <code>Omit&lt;CartItem, 'key'&gt;</code>，无需再手写一份几乎相同的输入类型。</p><p class="code-source">packages/frontend/src/state/cart.tsx · L21 · 源码节选</p><pre><code>interface CartContextValue {
+  items: CartItem[];
+  add: (item: Omit&lt;CartItem, &#x27;key&#x27;&gt;) =&gt; void;
+  setQuantity: (key: string, quantity: number) =&gt; void;
+  remove: (key: string) =&gt; void;
+  clear: () =&gt; void;
+  totalCents: number;
+  count: number;
+}</code></pre><p class="code-source">packages/frontend/src/state/cart.tsx · L49 · 源码节选</p><pre><code>  const add: CartContextValue[&#x27;add&#x27;] = (item) =&gt;
+    setItems((prev) =&gt; [...prev, { ...item, key: crypto.randomUUID() }]);</code></pre><p><code>CartContextValue['add']</code> 直接取得接口里 <code>add</code> 的函数类型；以后修改接口，函数实现会跟着检查。<code>createContext&lt;CartContextValue | null&gt;(null)</code> 则明确了 Provider 缺失的情况，<code>useCart()</code> 会先检查再返回。</p><p><code>useState&lt;CartItem[]&gt;</code> 约束购物车状态；菜单中的 <code>useState&lt;SugarLevel&gt;</code>、<code>useState&lt;Scoop&gt;</code> 约束各类选择。当前 <code>CartItem.category</code> 仍是 <code>string</code>，定制字段也都是可选项，所以购物车本身没有 <code>OrderItem</code> 那样完整的类别约束，后端校验仍然必要。</p></section><section class="ts-section" id="runtime-boundary"><h3>unknown 与类型收窄：外部输入先检查，再使用</h3><p><code>HandlerRequest.body</code> 被定义为 <code>unknown</code>，因为客户端可以提交任意 JSON。下单处理器还把各输入字段标为 <code>unknown</code>，然后检查商品 ID、数量和选项，而不直接相信前端声明。</p><p class="code-source">packages/backend/src/handlers/create-order.ts · L49 · 源码节选</p><pre><code>  const { quantity } = input;
+  if (typeof quantity !== &#x27;number&#x27; || !Number.isInteger(quantity) || quantity &lt; 1) {
+    throw badRequest(`quantity must be a positive integer for ${product.name}`);
+  }</code></pre><p>经过 <code>typeof quantity === 'number'</code> 后，TypeScript 才知道它是数字；<code>Number.isInteger</code> 和 <code>quantity &lt; 1</code> 则进一步执行业务检查。价格从数据库里的商品读取，不接受客户端指定的价格。</p><p>异常也从 <code>unknown</code> 开始。<code>errorToResponse(err: unknown)</code> 用 <code>instanceof</code> 识别已知错误，分别返回 4xx；未知错误统一返回 500。</p><p>数据库映射中的 <code>as OrderItem[]</code>、购物车加载时的 <code>as CartItem[]</code> 都是断言，不是 JSON 结构校验。<code>rowToProduct()</code> 已检查未知类别及默认糖度、冰量是否属于商品允许集合，但这不等于对每个数据库字段都做了完整校验。</p></section><section class="ts-section" id="compiler"><h3>编译配置：共享严格检查，按运行环境解析模块</h3><p>根配置开启 <code>strict</code>，让未明确处理的空值、隐式 <code>any</code> 等问题尽早暴露。后端和共享包使用 Node 的模块解析规则；前端继承基础配置后，改用打包器模式和 React JSX。</p><p class="code-source">tsconfig.base.json · 完整配置</p><pre><code>{
+  &quot;compilerOptions&quot;: {
+    &quot;strict&quot;: true,
+    &quot;target&quot;: &quot;ES2022&quot;,
+    &quot;module&quot;: &quot;NodeNext&quot;,
+    &quot;moduleResolution&quot;: &quot;NodeNext&quot;
+  }
+}</code></pre><p>前端覆盖为 <code>module: "ESNext"</code>、<code>moduleResolution: "Bundler"</code> 和 <code>jsx: "react-jsx"</code>；<code>noEmit: true</code> 让 TypeScript 负责检查，构建由 Vite 处理。后端使用源码中的 <code>.js</code> 导入路径，对应 Node ESM 编译后的模块路径。</p><p>项目的 <code>npm run lint</code> 会调用各工作区的 <code>tsc --noEmit</code> 做类型检查。它可以检查类型兼容性；订单转换、价格计算、请求校验和并发行为仍需要运行时代码及测试验证。</p></section>
+    <section class="ts-section" id="nodejs"><h2>Node.js 24</h2>
+<p>Node.js 是这个项目的服务端 JavaScript 运行时：本地启动 API 与 WebSocket 服务，AWS 上执行 Lambda，同时运行迁移、种子数据和压测脚本。顾客与员工看到的 React 页面在浏览器中运行，Node 参与它们的开发和构建。</p>
+<div class="analytics-table"><table><thead><tr><th scope="col">能力</th><th scope="col">项目怎么用</th><th scope="col">为什么这样用</th></tr></thead><tbody>
+<tr><th scope="row">运行时与 ESM</th><td>Node 24、import/export、import.meta.url</td><td>本地与 Lambda 对齐，模块和脚本共享代码</td></tr>
+<tr><th scope="row">HTTP 与异步 I/O</th><td>Express 适配器、async/await、数据库驱动</td><td>等待数据库和网络时，让运行时处理其他就绪事件</td></tr>
+<tr><th scope="row">模块级资源</th><td>MySQL 连接池、Redis 客户端</td><td>复用连接，减少逐请求建立连接的开销</td></tr>
+<tr><th scope="row">事件与定时器</th><td>EventEmitter、WebSocket upgrade、setTimeout</td><td>本地推送订单变化，管理订阅与连接生命周期</td></tr>
+<tr><th scope="row">crypto 与 Buffer</th><td>HMAC、签名比较、随机取餐码、base64url</td><td>验证取餐凭证与实时订阅票据</td></tr>
+<tr><th scope="row">进程配置与日志</th><td>process.env、结构化 console 日志</td><td>适配不同运行环境，输出缓存指标和错误</td></tr>
+<tr><th scope="row">文件系统与 CLI</th><td>fs/promises、path、url、process.argv</td><td>按顺序执行 SQL 文件，也能从管理 Lambda 调用</td></tr>
+</tbody></table></div><section class="node-topic" id="node-runtime"><h3>为什么固定 Node 24，以及代码怎么运行</h3><p>根目录 <code>.nvmrc</code> 指定 <code>24</code>，<code>package.json</code> 的 <code>engines.node</code> 指定 <code>24.x</code>，<code>.npmrc</code> 使用 <code>engine-strict=true</code>。CDK 则把函数运行时设为 <code>Runtime.NODEJS_24_X</code>。这些约定让开发、安装依赖和云端执行对齐到同一主版本。</p><p>这里没有依赖某个 Node 24 独有 API；固定版本主要是运行环境的一致性。源码里的 TypeScript 开发命令实际通过 <code>tsx</code> 启动，不能把它理解成依赖 Node 原生直接执行所有 TypeScript 语法。</p><p class="code-source">packages/backend/package.json · L10 · 源码节选</p><pre><code>    &quot;dev&quot;: &quot;tsx src/local/server.ts&quot;,
+    &quot;migrate&quot;: &quot;tsx scripts/migrate.ts&quot;,
+    &quot;seed&quot;: &quot;tsx scripts/seed-menu.ts&quot;,
+    &quot;load-test&quot;: &quot;tsx scripts/load-test.ts&quot;</code></pre><p>后端声明 <code>"type": "module"</code>，用 ESM 的 <code>import/export</code> 组织模块。迁移脚本通过 <code>fileURLToPath(import.meta.url)</code> 找到自己所在的位置，再拼出 SQL 目录，避免依赖启动命令时的工作目录。</p><p>当前 CDK 也将 Lambda 打包为 ESM，并通过 <code>createRequire(import.meta.url)</code> 提供 <code>require</code> 桥接，兼容打包后仍需要 CommonJS 加载方式的依赖。</p></section><section class="node-topic" id="node-http"><h3>HTTP 服务与异步 I/O：把等待交给运行时</h3><p>本地 API 由 Express 建立在 Node 的 HTTP 服务上。<code>express.json()</code> 负责解析 JSON；适配器把请求转换为 <code>HandlerRequest</code>，再 <code>await</code> 同一组业务处理器的结果。</p><p class="code-source">packages/backend/src/local/server.ts · L30 · 源码节选</p><pre><code>    try {
+      const { status, body } = await handler(hReq);
+      res.status(status).json(body);
+    } catch (err) {
+      const { status, body } = errorToResponse(err);
+      res.status(status).json(body);
+    }</code></pre><p>查询 MySQL、访问 Redis、调用 AWS SDK 都是异步 I/O。<code>await</code> 会暂停当前异步函数，等待期间 Node 可以处理其他就绪事件；同一个请求内部需要先后发生的步骤仍然按顺序执行。例如创建订单要先读取真实商品，再验证选项和计算价格，最后写入订单。</p><p>这不代表 JavaScript 计算自动并行。大量同步计算仍会占用事件循环；当前业务主要等待数据库与网络，代码没有使用 <code>worker_threads</code> 或 <code>cluster</code>。Lambda 环境由 API Gateway 和 Lambda 接收请求，通过 <code>lambda.ts</code> 调用处理器，不启动 Express 监听端口。</p></section><section class="node-topic" id="node-connections"><h3>模块级连接：复用 MySQL 和 Redis 客户端</h3><p><code>db/pool.ts</code> 在模块级导出一个 MySQL 连接池，所有仓储复用它；单个池的连接上限是 10。<code>lib/redis.ts</code> 同样导出一个 Redis 客户端。</p><p class="code-source">packages/backend/src/db/pool.ts · L18 · 源码节选</p><pre><code>export const pool: Pool = createPool({ ...dbConfig, connectionLimit: 10 });</code></pre><p class="code-source">packages/backend/src/lib/redis.ts · L15 · 源码节选</p><pre><code>export const redis = new Redis({ ...redisConfig, lazyConnect: true, maxRetriesPerRequest: 1 });</code></pre><p>这样每次请求不必重新创建驱动对象和连接。Redis 的 <code>lazyConnect: true</code> 将建连推迟到第一条命令，所以只使用 MySQL 的路径不会因为导入模块就立即连接 Redis。</p><p>复用范围是单个 Node 进程或 Lambda 执行环境；Lambda 热环境可能复用这些对象，不同函数、不同并发实例各有自己的池和客户端。这里的“连接上限 10”不是整个系统的连接总上限。</p></section><section class="node-topic" id="node-events"><h3>EventEmitter、WebSocket 和定时器：本地订单推送</h3><p>订单支付、员工推进状态或核销取餐完成后，处理器调用 <code>publishOrderChanged()</code>。本地使用 Node 内置 <code>EventEmitter</code> 发出 <code>changed</code> 事件；<code>ws</code> 库负责 WebSocket 协议处理和发送消息。两者承担不同职责。</p><p class="code-source">packages/backend/src/realtime/publish.ts · L4 · 源码节选</p><pre><code>export const localEvents = new EventEmitter();
+localEvents.setMaxListeners(0);</code></pre><p><code>local/realtime.ts</code> 监听 HTTP Server 的 <code>upgrade</code> 事件，在接受连接前验证订阅票据。连接注册监听器后，只接收自己订单频道或员工频道的通知；<code>setTimeout</code> 在订阅会话到期时关闭连接。</p><p class="code-source">packages/backend/src/local/realtime.ts · L34 · 源码节选</p><pre><code>      ws.on(&#x27;close&#x27;, () =&gt; { clearTimeout(expiry); localEvents.off(&#x27;changed&#x27;, changed); });</code></pre><p>断开连接时同时清除定时器与监听器，避免已关闭的连接持续占用资源。<code>setMaxListeners(0)</code> 去掉了默认监听器数量告警，因此正确移除监听器尤其重要。</p><p><code>EventEmitter</code> 的监听回调在当前进程内同步触发，它不是消息队列，也不能跨 Lambda 实例广播。AWS 路径使用 SDK 异步调用 Publish Lambda，由 DynamoDB 查询订阅，再通过 API Gateway Management API 推送。Redis 在这个项目中没有承担 Pub/Sub。</p><p class="code-source">packages/backend/src/realtime/publish.ts · L10 · 源码节选</p><pre><code>    if (process.env.REALTIME_PUBLISH_FUNCTION) {
+      await lambda.send(new InvokeCommand({
+        FunctionName: process.env.REALTIME_PUBLISH_FUNCTION,
+        InvocationType: &#x27;Event&#x27;, Payload: Buffer.from(JSON.stringify({ orderId })),
+      }));
+    } else if (process.env.NODE_ENV !== &#x27;production&#x27;) {
+      localEvents.emit(&#x27;changed&#x27;, orderId);
+    }</code></pre><p><code>InvocationType: 'Event'</code> 表示异步触发目标函数；这里的 <code>await</code> 等待调用被提交，不等待每个浏览器收到通知。订单写入已先完成，通知发送失败会记录错误，不会撤销订单。</p></section><section class="node-topic" id="node-crypto"><h3>crypto 与 Buffer：取餐签名和订阅票据</h3><p>取餐二维码包含 <code>orderId.HMAC</code>。Node 内置 <code>createHmac('sha256', QR_SECRET)</code> 用服务端密钥签名订单 ID；<code>qrcode</code> 这个第三方库再把 token 转成二维码 PNG data URL。</p><p class="code-source">packages/backend/src/lib/qr.ts · L12 · 源码节选</p><pre><code>function hmac(orderId: string): string {
+  return createHmac(&#x27;sha256&#x27;, QR_SECRET).update(orderId).digest(&#x27;hex&#x27;);
+}
+
+/** `&lt;orderId&gt;.&lt;HMAC-SHA256(orderId, QR_SECRET)&gt;` - only our server can produce it. */
+export function signToken(orderId: string): string {
+  return `${orderId}.${hmac(orderId)}`;
+}</code></pre><p>核验时先用 <code>Buffer</code> 构造字节序列，检查长度相等后再使用 <code>timingSafeEqual</code> 比较签名，避免直接用普通字符串比较来校验签名。它保护的是签名比较步骤，并不代表整个 HTTP 请求都具有恒定耗时。</p><p>短取餐码使用 <code>randomInt()</code> 生成四位数字，并排除当前 READY 订单已占用的号码。随机码便于人工叫号，也避免顺序编号直接暴露订单量；最终是否能取餐仍要结合订单状态和员工权限核验。</p><p class="code-source">packages/backend/src/realtime/ticket.ts · L13 · 源码节选</p><pre><code>export function signTicket(channel: string, now = Date.now()): string {
+  if (!validChannel(channel)) throw new Error(&#x27;invalid channel&#x27;);
+  const payload = Buffer.from(JSON.stringify({ channel, issuedAt: Math.floor(now / 1000), nonce: randomUUID() })).toString(&#x27;base64url&#x27;);
+  return `${payload}.${createHmac(&#x27;sha256&#x27;, secret()).update(payload).digest(&#x27;base64url&#x27;)}`;
+}</code></pre><p>实时票据使用 <code>randomUUID()</code> 生成 nonce，<code>Buffer</code> 做 base64url 编码，再添加 HMAC。base64url 只是编码，不是加密。<code>verifyTicket()</code> 验证频道、签名与签发时间，只接受签发后 60 秒内的建连票据；已建立连接的会话另有一小时期限。当前代码没有保存 nonce 的已使用记录，所以 nonce 不等于一次性消费机制。</p></section><section class="node-topic" id="node-environment"><h3>process.env 与结构化日志：同一代码适配本地和 AWS</h3><p>数据库地址、Redis 地址、仓储模式和签名密钥从 <code>process.env</code> 读取。环境变量是字符串，因此端口需要 <code>Number(...)</code> 转换；本地使用默认地址，CDK 为 Lambda 注入云端配置。</p><p>代码还通过 <code>NODE_ENV</code> 区分开发与生产身份路径，通过 <code>REALTIME_PUBLISH_FUNCTION</code> 选择本地事件或 AWS 发布函数。<code>REALTIME_SECRET</code> 在生产缺失时会报错，避免使用本地实时票据密钥。</p><p>缓存命中与未命中由 <code>console.log(JSON.stringify(...))</code> 输出 EMF 格式日志。<code>lib/metrics.ts</code> 检测到 <code>AWS_LAMBDA_FUNCTION_NAME</code> 才输出这些指标，CloudWatch 从日志提取 <code>TeaHouse/Cache</code> 的计数。</p><p>使用日志通道的原因是业务 Lambda 位于没有 NAT 的隔离子网：无需在业务代码里额外调用 CloudWatch 的指标 API。模块内的 <code>Map</code> 则只保存当前进程的本地计数，用于压测读取，不能当作跨实例汇总。</p></section><section class="node-topic" id="node-cli"><h3>文件系统与 CLI：迁移脚本也能供 Lambda 调用</h3><p>迁移脚本使用 Node 内置 <code>fs/promises</code> 异步读取目录和 SQL 文件，按文件名排序，再查询 <code>_migrations</code> 排除已执行的迁移。每次成功执行后记录文件名，重复运行时跳过已完成项。</p><p class="code-source">packages/backend/scripts/migrate.ts · L35 · 源码节选</p><pre><code>    const files = (await readdir(migrationsDir)).filter((f) =&gt; f.endsWith(&#x27;.sql&#x27;)).sort();
+    const pending = files.filter((f) =&gt; !applied.has(f));</code></pre><p>这些能力让项目可以把迁移作为代码管理，而不是要求手动复制 SQL。迁移使用专用连接，并在 <code>finally</code> 中关闭连接，脚本结束后不留下这个连接。</p><p class="code-source">packages/backend/scripts/migrate.ts · L59 · 源码节选</p><pre><code>if (process.argv[1] &amp;&amp; resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runMigrations().catch((err) =&gt; {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}</code></pre><p>只有入口路径匹配当前模块时，才启动 CLI 迁移；失败时输出错误并以 <code>process.exit(1)</code> 退出。被 <code>lambda.ts</code> 导入时只提供 <code>runMigrations()</code>，不会在导入阶段自动迁移。</p><p>因此同一个实现既支持本地 <code>npm run migrate</code>，也支持 VPC 内的 Admin Lambda 访问私有 RDS。<code>path.join()</code>、<code>process.env.LAMBDA_TASK_ROOT</code> 则帮助管理函数定位打包进去的 SQL 文件。</p></section></section>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Cluster &amp; worker nodes — Docker &amp; Kubernetes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+<link rel="stylesheet" href="../../assets/css/hpa-diagram.css?v=1">
+<style>
+.tech-topic article h2[id]{scroll-margin-top:88px}
+/* Give each learning section a clear pause without adding dividers. */
+.tech-topic article h2[id]:not(#deployment-basics-heading){margin-top:80px;margin-bottom:24px}
+@media(max-width:650px){.tech-topic article h2[id]:not(#deployment-basics-heading){margin-top:56px}}
+
+#connection-assignment{scroll-margin-top:88px}
+#gevent-heading{scroll-margin-top:88px}
+.kubernetes-jump{display:block;line-height:2;margin:20px 0 32px}
+.kubernetes-jump a{display:inline;padding:0;white-space:normal}
+.deployment-map{margin:28px 0;overflow-x:auto}
+.deployment-map svg{display:block;width:100%;min-width:720px;height:auto;color:var(--ink)}
+.deployment-map rect{fill:var(--paper);stroke:var(--rule,#dce3ed);stroke-width:1.5}
+.deployment-map .map-group{fill:var(--panel)}
+.deployment-map .map-highlight{fill:var(--wash)}
+.deployment-map text{fill:currentColor;font:16px "DM Sans",system-ui,sans-serif;text-anchor:middle}
+.deployment-map .map-note{font-size:13px;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.deployment-map .map-edge{fill:none;stroke:var(--blue);stroke-width:1.5}
+.deployment-map .map-discovery{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}
+.gevent-diagram{margin:24px 0}
+.gevent-diagram>.gevent-box+h4{margin-top:36px}
+.gevent-diagram .gevent-box{padding:18px;background:var(--paper);border:1px solid var(--rule,#dce3ed);border-radius:10px;text-align:center}
+.gevent-diagram .gevent-box strong,.gevent-diagram .gevent-box span{display:block}
+.gevent-diagram .gevent-box span{margin-top:6px;color:var(--muted);font-size:14px}
+.gevent-diagram .gevent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.gevent-diagram .gevent-workers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gevent-diagram .gevent-active{background:var(--wash);border-color:var(--blue)}
+.gevent-diagram .gevent-direction{text-align:center;color:var(--muted);margin:12px 0}
+.gevent-diagram .gevent-greenlets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0}
+.gevent-diagram .gevent-greenlets span{margin:0;padding:6px 10px;background:var(--panel);border-radius:6px}
+@media(max-width:650px){.gevent-diagram .gevent-grid{grid-template-columns:1fr}}
+.connection-routing{margin-top:24px;overflow-x:auto}
+.connection-routing svg{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
+.connection-routing text{fill:currentColor;font-family:"DM Sans",system-ui,sans-serif;font-size:17px;text-anchor:middle}
+.connection-routing .route-note{font-size:14px;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.connection-routing rect{fill:var(--paper);stroke:var(--rule,#dce3ed);stroke-width:1.5}
+.connection-routing .route-selected{fill:var(--wash);stroke:var(--blue)}
+.connection-routing .route-line{fill:none;stroke:var(--blue);stroke-width:2}
+.connection-routing .route-alternative{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}
+
+/* Nested runtime hierarchy: one full branch, with sibling workers expanded. */
+.nested-cluster .nest-key{color:var(--muted);margin:12px 0 20px}
+.nested-cluster .nest-layer{padding:20px;border:1px solid var(--rule,#dce3ed);border-radius:12px;background:var(--paper);min-width:0}
+.nested-cluster .nest-layer>.nest-layer{margin-top:18px}
+.nested-cluster .nest-cluster,.nested-cluster .nest-pod{background:var(--panel)}
+.nested-cluster .nest-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.nested-cluster .nest-level{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:var(--wash);color:var(--ink);font-size:13px}
+.nested-cluster .nest-kind{color:var(--muted);font-size:14px}
+.nested-cluster .nest-detail{font-size:14px;color:var(--muted);margin:10px 0 0}
+.nested-cluster .nest-control{padding:16px;margin:20px 0;background:var(--wash);border-radius:8px}
+.nested-cluster .nest-control span{display:block;font-size:14px;margin-top:8px;color:var(--muted)}
+.nested-cluster .nest-worker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.nested-cluster .nest-worker{padding:16px}
+.nested-cluster .nest-sockets{padding:14px;margin-top:18px;background:var(--panel);border-radius:8px}
+.nested-cluster .nest-sockets ul{font-size:14px;margin:12px 0 0;padding-left:20px}
+.nested-cluster .nest-sibling{color:var(--muted);font-size:14px;margin:16px 0 0}
+@media(max-width:850px){.nested-cluster .nest-worker-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.nested-cluster .nest-layer{padding:12px}.nested-cluster .nest-heading{gap:6px}.nested-cluster .nest-kind{flex-basis:100%}.nested-cluster .nest-sockets{padding:10px}}
+
+/* Palette sampled from analytics.emmazhang.dev: navy, cyan, lime, blue, violet, green. */
+.nested-cluster{--diagram-ink:#101326;--diagram-secondary:#4d5161;--diagram-navy:#111633;--diagram-cyan:#8fe8f6;--diagram-lime:#e6ff00;--diagram-blue:#4e79ff;--diagram-violet:#7c6df2;--diagram-green:#1fb66a;color:var(--diagram-ink)}
+.nested-cluster .nest-layer{border-radius:6px;border:1px solid #e6e8ec;border-left:4px solid var(--layer-color);background:var(--layer-fill)}
+.nested-cluster .nest-cluster{--layer-color:var(--diagram-navy);--layer-fill:#f5f6fa}
+.nested-cluster .nest-node{--layer-color:var(--diagram-cyan);--layer-fill:#effcff}
+.nested-cluster .nest-pod{--layer-color:var(--diagram-lime);--layer-fill:#fbffe8}
+.nested-cluster .nest-container{--layer-color:var(--diagram-blue);--layer-fill:#f0f4ff}
+.nested-cluster .nest-worker{--layer-color:var(--diagram-violet);--layer-fill:#f5f2ff}
+.nested-cluster .nest-level{border-radius:5px;background:color-mix(in srgb,var(--layer-color) 32%,white);color:var(--diagram-ink);font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nested-cluster .nest-cluster>.nest-heading>.nest-level{background:var(--diagram-navy);color:#fff}
+.nested-cluster .nest-sockets{--layer-color:var(--diagram-green);background:#ecfaf2;border-left:4px solid var(--diagram-green);border-radius:6px}
+.nested-cluster .nest-control{background:#fff2ed;border:1px solid #f7d4c9;border-left:4px solid #ff462e;border-radius:6px}
+.nested-cluster .nest-control>strong::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff462e;margin-right:8px}
+.nested-cluster .nest-kind,.nested-cluster .nest-detail,.nested-cluster .nest-sibling,.nested-cluster .nest-control span,.nested-cluster .nest-key{color:var(--diagram-secondary)}
+.nested-cluster .nest-sockets ul{color:var(--diagram-ink)}
+.nested-cluster .nest-sockets li::marker{color:#127c46}
+.nested-cluster .nest-palette{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px;padding:0}
+.nested-cluster .nest-palette li{display:flex;align-items:center;gap:7px;margin:0;padding:6px 9px;background:#fff;border:1px solid #e6e8ec;border-radius:6px;font-size:12px;color:var(--diagram-secondary)}
+.nested-cluster .nest-palette i{width:10px;height:10px;border-radius:2px;background:var(--key-color);flex:none}
+
+.nested-cluster .nest-collaboration{position:relative;isolation:isolate}
+.nested-cluster .nest-collaboration>.nest-cluster{position:relative;z-index:1}
+.nested-cluster .nest-connections-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.nested-cluster .nest-browser-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:110px;position:relative;z-index:3}
+.nested-cluster .nest-browser-card{padding:18px;border:1px solid #c9d6ff;border-top:4px solid #4e79ff;border-radius:6px;background:#f0f4ff;min-width:0}
+.nested-cluster .nest-browser-card p{margin:10px 0 0;color:#4d5161;font-size:14px}
+.nested-cluster .nest-browser-card code{overflow-wrap:anywhere;font-size:13px}
+.nested-cluster .nest-worker-action{font-size:13px;color:#5545ae;margin:12px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nested-cluster .nest-network-note{margin-top:20px;color:#4d5161;font-size:14px}
+@media(max-width:850px){.nested-cluster .nest-browser-grid{grid-template-columns:1fr}.nested-cluster .nest-browser-card{margin-left:32px}.nested-cluster .nest-browser-grid{padding-top:100px;gap:70px}}
+
+/* Wide collaboration view: external clients on the left, runtime hierarchy on the right. */
+:root{--reading-width:1440px}
+.tech-topic>article>p,.tech-topic>article>h4{max-width:820px}
+.nested-cluster .nest-scroll{overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0 16px}
+.nested-cluster .nest-scroll:focus-visible{outline:2px solid #4e79ff;outline-offset:4px}
+.nested-cluster .nest-collaboration{display:grid;grid-template-columns:minmax(0,1fr) 210px 230px;min-width:1200px}
+.nested-cluster .nest-collaboration>.nest-cluster{grid-column:1}
+.nested-cluster .nest-worker-grid{grid-template-columns:1fr}
+.nested-cluster .nest-worker{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:8px 18px;align-items:start}
+.nested-cluster .nest-worker>.nest-heading{grid-column:1}
+.nested-cluster .nest-worker>.nest-detail,.nested-cluster .nest-worker>.nest-worker-action{grid-column:1;margin:0}
+.nested-cluster .nest-worker>.nest-sockets{grid-column:2;grid-row:1 / span 3;margin:0}
+.nested-cluster .nest-browser-grid{position:absolute;inset:0 0 0 auto;display:block;width:370px;padding:0}
+.nested-cluster .nest-browser-card{position:absolute;width:370px;margin:0;left:0;padding:16px}
+.nested-cluster .nest-browser-intro{position:absolute;top:24px;right:0;width:370px;padding:0 4px}
+.nested-cluster .nest-browser-intro p{font-size:14px;color:#4d5161;margin-top:8px}
+.nested-cluster .nest-network-note{max-width:1000px}
+.nested-cluster .nest-scroll-hint{font-size:13px;color:#4d5161;margin:12px 0}
+@media(max-width:650px){.nested-cluster .nest-layer{padding:16px}.nested-cluster .nest-kind{flex-basis:auto}.nested-cluster .nest-heading{gap:8px}}
+
+/* A separate client card and transport path for every browser. */
+.nested-cluster .nest-worker{min-height:270px}
+.nested-cluster .nest-browser-card{padding:12px 14px}
+.nested-cluster .nest-browser-card p{margin-top:6px;font-size:13px}
+.nested-cluster .nest-browser-card .browser-result{font-size:12px}
+
+.nested-cluster .nest-handshake-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:16px 0 24px;padding:0}
+.nested-cluster .nest-handshake-key li{margin:0;padding:14px;border:1px solid #e6e8ec;border-radius:6px;background:#fff}
+.nested-cluster .nest-handshake-key span{display:block;margin-top:6px;font-size:13px;color:#4d5161}
+.nested-cluster .nest-handshake-key li:first-child{border-top:3px solid #4e79ff}
+.nested-cluster .nest-handshake-key li:nth-child(2){border-top:3px solid #7c6df2}
+.nested-cluster .nest-handshake-key li:last-child{border-top:3px solid #1fb66a}
+.nested-cluster .nest-worker{min-height:310px}
+@media(max-width:650px){.nested-cluster .nest-handshake-key{grid-template-columns:1fr}}
+
+.nested-cluster .ws-step-number{display:inline-flex;align-items:center;justify-content:center;flex:0 0 21px;width:21px;height:21px;border-radius:50%;background:#101326;color:#fff;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;margin-right:7px;vertical-align:middle}
+.nested-cluster .handshake-accepted{display:inline-flex;align-items:center;gap:0;margin:6px 0 0;padding:5px 8px;background:#e8e1ff;color:#47328f;border:1px solid #c7b8fb;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.nested-cluster [data-connection-browser]{display:block;margin:14px 0}
+.nested-cluster [data-connection-browser]>strong{display:block}
+.nested-cluster .nest-handshake-key strong{display:flex;align-items:center;gap:0}
+.nested-cluster .nest-worker{min-height:330px}
+
+
+/* More room between lifecycle arrows, numbered labels, and acceptance states. */
+.nested-cluster .nest-worker{min-height:0;grid-template-rows:auto auto 1fr auto}
+.nested-cluster .nest-browser-card{min-height:130px;padding:16px}
+.nested-cluster .handshake-accepted{margin-top:12px;padding:8px 10px}
+.nested-cluster .handshake-accepted .ws-step-number{margin-right:10px}
+.nested-cluster [data-connection-browser]{margin:22px 0}
+
+/* Stack the three lifecycle explanations directly above Browser A. */
+.nested-cluster .nest-browser-intro{z-index:3;padding:0}
+.nested-cluster .nest-browser-intro .nest-handshake-key{grid-template-columns:1fr;gap:12px;margin:14px 0 0}
+.nested-cluster .nest-browser-intro .nest-handshake-key li{padding:12px}
+.nested-cluster .nest-browser-intro .nest-handshake-key strong{font-size:14px}
+.nested-cluster .nest-browser-intro .nest-handshake-key span{font-size:12px;line-height:1.6}
+
+/* Distinguish the server's process manager from each worker's application instance. */
+.nested-cluster .nest-gunicorn{padding:16px;margin:18px 0 0;background:#e5ecff;border:1px solid #b6c8ff;border-left:4px solid #4e79ff;border-radius:6px}
+.nested-cluster .nest-gunicorn span{display:block;margin-top:6px;font-size:13px;color:#4d5161}
+.nested-cluster .nest-manages{margin:12px 0 0;font-size:13px;font-weight:600;color:#294ed0}
+.nested-cluster .nest-worker>.nest-sockets{grid-row:1 / span 4}
+.nested-cluster .nest-worker>.nest-flask-app{grid-column:1;grid-row:3}
+.nested-cluster .nest-flask-app{padding:12px;background:#edf2ff;border:1px solid #c2d1ff;border-left:3px solid #4e79ff;border-radius:6px;min-width:0}
+.nested-cluster .nest-flask-app strong{font-size:14px}
+.nested-cluster .nest-flask-app span,.nested-cluster .nest-flask-app code{display:block;margin-top:7px;font-size:12px;color:#4d5161;overflow-wrap:anywhere}
+.nested-cluster .nest-worker>.nest-worker-action{grid-row:4}
+
+.nested-cluster .nest-application-layer{margin-top:18px;padding:16px;background:#f4fcff;border:1px solid #b9e7f0;border-left:4px solid #8fe8f6;border-radius:6px}
+.nested-cluster .nest-gunicorn-layer{margin-top:16px;padding:16px;background:#f7f5ff;border:1px solid #d8d0f8;border-left:4px solid #7c6df2;border-radius:6px}
+.nested-cluster .nest-collaboration{min-width:1280px}
+
+/* One aligned connection row per browser: all transport arrows stay horizontal. */
+.nested-cluster [data-connection-browser]{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:170px;margin:0;padding:12px 0}
+.nested-cluster .handshake-accepted{flex-shrink:0}
+
+/* Keep each browser name and acceptance state on one row. */
+.nested-cluster [data-connection-browser]{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;white-space:nowrap}
+.nested-cluster [data-connection-browser]>strong{flex-shrink:0}
+.nested-cluster [data-connection-browser] .handshake-accepted{margin:0}
+.nested-cluster .nest-worker{grid-template-columns:minmax(220px,1fr) minmax(360px,1.3fr)}
+.nested-cluster .nest-collaboration{min-width:1480px}
+
+/* Shorten the transport corridor and reserve room for each browser card. */
+.nested-cluster .nest-collaboration{grid-template-columns:minmax(0,1fr) 210px 370px;min-width:1620px}
+
+/* Consistent numbered hierarchy and a complete fit-to-width diagram. */
+.nested-cluster .nest-level,.nested-cluster .nest-cluster>.nest-heading>.nest-level{background:#101326;color:#fff;border-radius:50%;font-weight:600}
+.nested-cluster .nest-key-number{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#101326;color:#fff;font:600 11px/1 ui-monospace,monospace}
+.nested-cluster .nest-scroll{overflow:hidden;position:relative;padding:0;width:100%}
+.nested-cluster .nest-collaboration{width:1620px;transform-origin:top left}
+
+/* All numeric badges use the same rounded-square silhouette. */
+.nested-cluster .nest-level,.nested-cluster .nest-cluster>.nest-heading>.nest-level,.nested-cluster .nest-key-number,.nested-cluster .ws-step-number{border-radius:5px;background:#101326;color:#fff}
+
+/* Lifecycle steps are circles; hierarchy levels remain rounded squares. */
+.nested-cluster .ws-step-number{border-radius:50%;margin-right:5px}
+.nested-cluster .handshake-accepted .ws-step-number{margin-right:5px}
+
+.nested-cluster .nest-role-label{display:block;padding:10px 14px;margin:0 0 16px;border-radius:6px;font-size:16px;font-weight:600}
+.nested-cluster .nest-server-label{background:#eae4ff;color:#47328f;border-left:4px solid #7c6df2}
+.nested-cluster .nest-client-label{background:#e5edff;color:#294ed0;border-left:4px solid #4e79ff}
+.nested-cluster .nest-client-caption{display:block;margin-top:5px;font-size:12px;color:#294ed0}
+
+.nested-cluster .nest-client-caption>strong,.nested-cluster .nest-client-caption>span{display:block}
+.nested-cluster .nest-client-caption>span{margin-top:2px;font-size:12px;color:#294ed0}
+.nested-cluster .nest-flask-app .nest-backend-caption{font-weight:600;color:#47328f}
+
+/* Plain role headings without colored surfaces or borders. */
+.nested-cluster .nest-role-label,.nested-cluster .nest-server-label,.nested-cluster .nest-client-label{background:none;border:0;border-radius:0;box-shadow:none;color:#000;padding:0;font-weight:600}
+
+/* Soft yellow highlighting for application identity labels. */
+.nested-cluster .nest-client-caption>strong,.nested-cluster .nest-client-caption>span,.nested-cluster .nest-flask-app>strong,.nested-cluster .nest-flask-app .nest-backend-caption{display:table;background:#fff0b8;color:#242424;padding:2px 6px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* Use one quiet color for infrastructure/application boundaries; emphasize the nouns. */
+.nested-cluster .nest-cluster,.nested-cluster .nest-node,.nested-cluster .nest-pod,.nested-cluster .nest-container,.nested-cluster .nest-application-layer,.nested-cluster .nest-control{background:#f4f6fa;border-color:#dce2ec;border-left-color:#a6b3c8}
+.nested-cluster .nest-control>strong::before{background:#a6b3c8}
+.nested-cluster .nest-cluster>.nest-heading>strong,.nested-cluster .nest-node>.nest-heading>strong,.nested-cluster .nest-pod>.nest-heading>strong,.nested-cluster .nest-container>.nest-heading>strong,.nested-cluster .nest-application-layer>.nest-heading>strong{font-weight:400}
+.nested-cluster .nest-keyword{font-weight:750;color:#101326}
+
+/* Standalone, centered role headings above both sides of the diagram. */
+.nested-cluster .nest-role-row{grid-column:1 / -1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) 210px 370px;align-items:center;min-height:78px;margin-bottom:16px}
+.nested-cluster .nest-role-row .nest-role-label{font-size:26px;font-weight:700;line-height:1.3;text-align:center;margin:0;padding:12px 0;color:#000;background:none;border:0;white-space:nowrap}
+.nested-cluster .nest-role-row .nest-server-label{grid-column:1}
+.nested-cluster .nest-role-row .nest-client-label{grid-column:3}
+.nested-cluster .nest-collaboration>.nest-cluster{grid-row:2}
+.nested-cluster .nest-browser-intro{top:102px}
+
+.nested-cluster .nest-role-row{min-height:104px}
+.nested-cluster .nest-role-row .nest-role-label{font-size:30px;white-space:normal}
+.nested-cluster .nest-role-row .nest-role-label>span{display:block;margin-top:6px;font-size:17px;font-weight:400;color:#4d5161}
+.nested-cluster .nest-browser-intro{top:128px}
+
+/* Distinct runtime roles: separate hues instead of several similar blue/purple fills. */
+.nested-cluster .nest-gunicorn-layer{background:#eee3fc;border-color:#cbb5eb;border-left-color:#8050bb}
+.nested-cluster .nest-gunicorn{background:#ffe4c9;border-color:#edbe8e;border-left-color:#c66a22}
+.nested-cluster .nest-manages{color:#924a19}
+.nested-cluster .nest-worker{background:#e2efff;border-color:#afc9eb;border-left-color:#3675c3}
+.nested-cluster .nest-flask-app{background:#fff6d9;border-color:#e3ce8a;border-left-color:#b18b25}
+.nested-cluster .nest-sockets{background:#dff3e6;border-color:#a6d3b8;border-left-color:#238450}
+.nested-cluster .nest-browser-card{background:#e1f5f8;border-color:#acd6de;border-top-color:#278b9e}
+.nested-cluster .nest-worker-action{color:#285d9c}
+
+/* Match the analytics dashboard: flat KPI surfaces, restrained accents, dark ink. */
+.nested-cluster{--dash-navy:#111633;--dash-cyan:#a4e6f2;--dash-lime:#e6ff00;--dash-lavender:#dfe5ff;--dash-neutral:#eef0f3;color:#101326}
+.nested-cluster .nest-gunicorn-layer{background:#fff;border:1px solid #e6e8ec;border-radius:6px}
+.nested-cluster .nest-gunicorn{background:var(--dash-navy);border:0;border-radius:6px;padding:20px;color:#fff}
+.nested-cluster .nest-gunicorn>strong{color:#fff;font-weight:650}
+.nested-cluster .nest-gunicorn span{color:#c6c9d5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.65}
+.nested-cluster .nest-manages{color:#4d5161;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:400}
+.nested-cluster .nest-worker{background:var(--dash-lavender);border:0;border-radius:6px;padding:20px}
+.nested-cluster .nest-worker>.nest-heading>strong{color:#101326;font-weight:650}
+.nested-cluster .nest-worker>.nest-detail,.nested-cluster .nest-worker-action{color:#4d5161;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nested-cluster .nest-sockets{background:var(--dash-cyan);border:0;border-radius:6px;padding:18px}
+.nested-cluster .nest-sockets>.nest-heading>strong{color:#101326}
+.nested-cluster .nest-sockets li::marker{color:#4d5161}
+.nested-cluster .nest-flask-app{background:#fff;border:0;border-top:5px solid var(--dash-lime);border-radius:6px;padding:14px}
+.nested-cluster .nest-flask-app span,.nested-cluster .nest-flask-app code{color:#4d5161}
+.nested-cluster .nest-browser-card{background:var(--dash-neutral);border:0;border-radius:6px;padding:14px}
+.nested-cluster .nest-browser-card>strong{color:#101326;font-weight:650}
+.nested-cluster .nest-client-caption{color:#4d5161}
+.nested-cluster .nest-browser-card p{color:#4d5161}
+.nested-cluster .nest-keyword{color:#101326}
+.nested-cluster .nest-palette li{border:0;background:#eef0f3;color:#4d5161;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nested-cluster .nest-role-row .nest-role-label{color:#101326;font-weight:700}
+.nested-cluster .nest-role-row .nest-role-label>span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#4d5161}
+
+/* Master and worker processes share the same dashboard surface. */
+.nested-cluster .nest-gunicorn{background:var(--dash-lavender);color:#101326}
+.nested-cluster .nest-gunicorn>strong{color:#101326}
+.nested-cluster .nest-gunicorn span{color:#4d5161}
+
+.nested-cluster .structure-notes{margin:16px 0 10px;padding-left:22px;line-height:1.8}
+.nested-cluster .structure-notes-detail{font-size:14px;color:#4d5161;max-width:900px;margin:10px 0 20px}
+.nested-cluster .handshake-accepted{border:0}
+</style>
+<style>
+.socket-explainer{margin:28px 0}
+.socket-link{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;align-items:center;text-align:center}
+.socket-link .socket-end,.worker-owners{padding:20px;border:1px solid var(--rule,#dce3ed);border-radius:10px;background:var(--paper)}
+.socket-link strong,.socket-link span{display:block}
+.socket-link span{margin-top:8px;color:var(--muted)}
+.socket-link .socket-channel{font-size:15px}
+.worker-owners-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.worker-owners{text-align:center}.worker-owners p{margin:12px 0}
+.cluster-overview{margin:28px 0}
+.cluster-overview .cluster-boundary{padding:22px;border:1px solid var(--rule,#dce3ed);border-radius:12px}
+.cluster-overview .cluster-control{padding:18px;margin:16px 0;background:var(--wash);border-radius:10px;text-align:center}
+.cluster-overview .cluster-nodes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cluster-overview .cluster-node{padding:18px;background:var(--paper);border:1px solid var(--rule,#dce3ed);border-radius:10px}
+.cluster-overview .cluster-pod{padding:12px;margin-top:12px;background:var(--panel);border-radius:8px}
+.cluster-overview .cluster-pod span{display:block;color:var(--muted);font-size:14px;margin-top:6px}
+.cluster-overview .cluster-direction{text-align:center;color:var(--muted)}
+#cluster-nodes-heading{scroll-margin-top:88px}
+@media(max-width:650px){.cluster-overview .cluster-nodes{grid-template-columns:1fr}}
+.greenlet-stepper{padding:22px;border:1px solid var(--rule,#dce3ed);border-radius:12px;background:var(--paper)}
+.greenlet-stepper header,.greenlet-stepper .step-controls{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.greenlet-stepper .step-clients{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.greenlet-stepper .step-client{text-align:center;padding:20px 12px;background:var(--panel);border:1px solid var(--rule,#dce3ed);border-radius:10px}
+.greenlet-stepper .step-client[data-running="true"]{background:var(--wash);border-color:var(--blue)}
+.greenlet-stepper .step-client strong,.greenlet-stepper .step-client span{display:block}
+.greenlet-stepper .step-client span{margin-top:8px;color:var(--muted)}
+.greenlet-stepper .step-controls{margin-top:26px}
+.greenlet-stepper button{display:inline-block;padding:10px 18px;border:1px solid var(--rule,#dce3ed);background:var(--paper);color:var(--ink);border-radius:22px}
+.greenlet-stepper button:disabled{opacity:.45;cursor:default}
+.greenlet-stepper button:last-child{background:var(--ink);color:var(--paper)}
+@media(max-width:650px){.socket-link,.worker-owners-grid{grid-template-columns:1fr}.greenlet-stepper .step-clients{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Cluster &amp; worker nodes</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html" aria-current="page">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html">Tech Stack</a><span>/</span><a href="./analytics-tech-docker-kubernetes.html">Docker &amp; Kubernetes</a><span>/</span>Cluster &amp; worker nodes</p>
+    <h1 id="topic-heading">Cluster &amp; worker nodes</h1>
+    <article class="pubsub-notes rollup-guide" id="cluster-nodes-heading" lang="en" aria-labelledby="topic-heading">
+<p><strong>Kubernetes is the orchestration system. A worker node is a machine that runs pods.</strong> A node can be a physical server or a virtual machine.</p>
+      
+<p>A cluster has a control plane that manages its desired state, and nodes that run workloads. One worker node can run multiple pods.</p>
+      
+<figure class="cluster-overview nested-cluster" aria-labelledby="cluster-overview-caption">
+        <figcaption id="cluster-overview-caption">Open each layer: from the cluster to a connection</figcaption>
+        <p class="nest-key">Boxes show where things run. The innermost boxes show which process owns each connection.</p>
+        <ul class="structure-notes">
+          <li><strong>Runtime structure:</strong> Cluster → Node → Pod → Container → Application.</li>
+          <li><strong>Management structure:</strong> HPA → Deployment → ReplicaSet → Pod.</li>
+        </ul>
+        <p class="structure-notes-detail">The runtime structure shows where the application runs. The management structure shows how the desired pod count is controlled: HPA updates the Deployment's replica target, and the Deployment and ReplicaSet controllers reconcile the pods.</p>
+        <ul class="nest-palette" aria-label="Hierarchy color key">
+<li style="--key-color:#a6b3c8"><i aria-hidden="true"></i><b class="nest-key-number">1</b>Cluster</li><li style="--key-color:#a6b3c8"><i aria-hidden="true"></i><b class="nest-key-number">2</b>Node</li><li style="--key-color:#a6b3c8"><i aria-hidden="true"></i><b class="nest-key-number">3</b>Pod</li><li style="--key-color:#a6b3c8"><i aria-hidden="true"></i><b class="nest-key-number">4</b>Container</li><li style="--key-color:#a6b3c8"><i aria-hidden="true"></i><b class="nest-key-number">5</b>Application</li><li style="--key-color:#111633"><i aria-hidden="true"></i><b class="nest-key-number">6</b>Gunicorn</li><li style="--key-color:#dfe5ff"><i aria-hidden="true"></i><b class="nest-key-number">7</b>Worker</li><li style="--key-color:#a4e6f2"><i aria-hidden="true"></i><b class="nest-key-number">8</b>Connections</li>
+</ul>
+        <p class="nest-scroll-hint">Opening: Browser → handshake → Worker accepts. Then: Worker → live updates → Browser. The whole diagram fits the available width.</p>
+        <div class="nest-scroll" tabindex="0" role="region" aria-label="Wide browser and Kubernetes hierarchy diagram">
+        <div class="nest-collaboration" id="cluster-browser-collaboration">
+        <div class="nest-role-row">
+          <h3 class="nest-role-label nest-server-label">Server<span>Backend side</span></h3>
+          <h3 class="nest-role-label nest-client-label">Client<span>Browser side</span></h3>
+        </div>
+        <div class="nest-browser-intro"><p>React · Frontend Application<br>Outside the cluster</p>
+<ol class="nest-handshake-key" aria-label="WebSocket lifecycle">
+          <li data-ws-stage="1"><strong><b class="ws-step-number">1</b>Browser initiates</strong><span>Blue dashed arrows: Browser → Worker.</span></li>
+          <li data-ws-stage="2"><strong><b class="ws-step-number">2</b>Worker accepts</strong><span>Purple arrows: Worker accepts and completes the handshake.</span></li>
+          <li data-ws-stage="3"><strong><b class="ws-step-number">3</b>Worker pushes</strong><span>Green arrows: Worker → Browser, using that same connection.</span></li>
+        </ol>
+</div>
+        <div class="nest-layer nest-cluster">
+          
+          <div class="nest-heading"><span class="nest-level">1</span><strong>Kubernetes <b class="nest-keyword">Cluster</b></strong><span class="nest-kind">Whole environment</span></div>
+          <div class="nest-control"><strong>Control plane · manages the cluster</strong><span>Tracks desired state and schedules pods onto nodes. It is separate from the application layers below.</span></div>
+          <div class="nest-layer nest-node">
+            <div class="nest-heading"><span class="nest-level">2</span><strong>Worker <b class="nest-keyword">Node</b> 1</strong><span class="nest-kind">Physical machine or VM</span></div>
+            <p class="nest-detail">A node runs multiple pods, subject to available resources.</p>
+            <div class="nest-layer nest-pod">
+              <div class="nest-heading"><span class="nest-level">3</span><strong>Backend <b class="nest-keyword">Pod</b> A</strong><span class="nest-kind">Kubernetes deployment unit</span></div>
+              <p class="nest-detail">This backend pod runs one application container.</p>
+              <div class="nest-layer nest-container">
+                <div class="nest-heading"><span class="nest-level">4</span><strong>backend <b class="nest-keyword">Container</b></strong><span class="nest-kind">Application runtime</span></div>
+                <div class="nest-application-layer">
+                  <div class="nest-heading"><span class="nest-level">5</span><strong><b class="nest-keyword">Application</b> layer · analytics backend</strong></div>
+                  <p class="nest-detail">Logical application boundary: backend code and the server runtime that runs it.</p>
+                  <div class="nest-gunicorn-layer">
+                    <div class="nest-heading"><span class="nest-level">6</span><strong>Gunicorn layer · WSGI server runtime</strong></div>
+                    <p class="nest-detail">One master manages the worker processes. Each worker loads and runs its own Flask application instance.</p>
+                <div class="nest-gunicorn"><strong>Gunicorn master · process manager</strong><span>Starts, monitors, and restarts the gevent workers.</span><span>Manages worker lifecycles; does not handle each WebSocket message.</span></div>
+                <p class="nest-manages">↓ manages Worker A1 and Worker A2</p>
+                <div class="nest-worker-grid">
+                  <div class="nest-layer nest-worker">
+                    <div class="nest-heading"><span class="nest-level">7</span><strong>gevent Worker A1</strong></div>
+                    <p class="nest-detail">Python process · own Hub and queues</p>
+                    <div class="nest-flask-app"><strong>Flask Application · instance A1</strong><span class="nest-backend-caption">Backend Application</span><span>Loaded and run inside this worker.</span><code>create_app() → routes /api/* and /ws</code><span>Own Hub, client queues, and connection handlers.</span></div>
+                    <p class="nest-worker-action">Hub → client queue → conn.send()</p>
+                    <div class="nest-sockets" data-socket-owner="A1"><div class="nest-heading"><span class="nest-level">8</span><strong>WebSocket connections</strong></div><ul><li data-connection-browser="A"><strong>Browser A</strong><span class="handshake-accepted"><b class="ws-step-number">2</b>Handshake accepted</span></li><li data-connection-browser="B"><strong>Browser B</strong><span class="handshake-accepted"><b class="ws-step-number">2</b>Handshake accepted</span></li><li>More connections…</li></ul></div>
+                  </div>
+                  <div class="nest-layer nest-worker">
+                    <div class="nest-heading"><span class="nest-level">7</span><strong>gevent Worker A2</strong></div>
+                    <p class="nest-detail">Separate process · own Hub and queues</p>
+                    <div class="nest-flask-app"><strong>Flask Application · instance A2</strong><span class="nest-backend-caption">Backend Application</span><span>Loaded and run inside this worker.</span><code>create_app() → routes /api/* and /ws</code><span>Own Hub, client queues, and connection handlers.</span></div>
+                    <p class="nest-worker-action">Hub → client queue → conn.send()</p>
+                    <div class="nest-sockets" data-socket-owner="A2"><div class="nest-heading"><span class="nest-level">8</span><strong>WebSocket connections</strong></div><ul><li data-connection-browser="C"><strong>Browser C</strong><span class="handshake-accepted"><b class="ws-step-number">2</b>Handshake accepted</span></li><li data-connection-browser="D"><strong>Browser D</strong><span class="handshake-accepted"><b class="ws-step-number">2</b>Handshake accepted</span></li><li>More connections…</li></ul></div>
+                  </div>
+                </div>
+                              </div>
+                </div>
+</div>
+            </div>
+            
+          </div>
+          
+        </div>
+        <svg class="nest-connections-overlay" aria-hidden="true"><defs><marker id="nest-websocket-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#127c46"></path></marker></defs><g data-connection-paths></g></svg>
+        <div class="nest-browser-grid" aria-label="Browser clients outside the Kubernetes cluster">
+          <div class="nest-browser-card" data-browser-id="A" data-browser-owner="A1"><strong>Browser A</strong><span class="nest-client-caption"><strong>React</strong><span>Frontend Application</span></span><p>Connection owner: <strong>Worker A1</strong></p><p class="browser-result"><b class="ws-step-number">3</b>Receives updates → renders React</p></div>
+<div class="nest-browser-card" data-browser-id="B" data-browser-owner="A1"><strong>Browser B</strong><span class="nest-client-caption"><strong>React</strong><span>Frontend Application</span></span><p>Connection owner: <strong>Worker A1</strong></p><p class="browser-result"><b class="ws-step-number">3</b>Receives updates → renders React</p></div>
+          <div class="nest-browser-card" data-browser-id="C" data-browser-owner="A2"><strong>Browser C</strong><span class="nest-client-caption"><strong>React</strong><span>Frontend Application</span></span><p>Connection owner: <strong>Worker A2</strong></p><p class="browser-result"><b class="ws-step-number">3</b>Receives updates → renders React</p></div>
+<div class="nest-browser-card" data-browser-id="D" data-browser-owner="A2"><strong>Browser D</strong><span class="nest-client-caption"><strong>React</strong><span>Frontend Application</span></span><p>Connection owner: <strong>Worker A2</strong></p><p class="browser-result"><b class="ws-step-number">3</b>Receives updates → renders React</p></div>
+        </div>
+        </div>
+        </div>
+        <p class="nest-network-note"><strong>Read one path:</strong> the browser opens a connection → one worker accepts it → that worker's Hub queues matching events → the handler sends frames → the browser updates React. The arrows show logical ownership; actual traffic passes through Ingress. WebSocket supports both directions; this app mainly pushes updates from worker to browser.</p>
+        <p class="note"><strong>Two different meanings of “worker”:</strong> a worker node is a machine; a gevent worker is a process inside an application container. The browser runs outside that process: the connection boxes represent the server-side sockets and handlers owned by the worker.</p>
+        <p class="note">One expanded example, not a measured cluster layout. The repository configures two workers per backend pod, but does not specify the cluster's node count. Browser assignments shown here are illustrative. Other pods can share this node, and other nodes can share the cluster.</p>
+      </figure>
+      
+<div class="analytics-table" role="region" aria-label="Kubernetes system and application layers" tabindex="0"><table><thead><tr><th>Concept</th><th>What it is</th><th>Its job</th></tr></thead><tbody>
+        <tr><td>Kubernetes</td><td>A container orchestration system.</td><td>Manage application deployment, updates, and scaling.</td></tr>
+        <tr><td>Cluster</td><td>The control plane, nodes, and resources managed together.</td><td>Provide the environment in which workloads run.</td></tr>
+        <tr><td>Control plane</td><td>The cluster's management components.</td><td>Maintain cluster state, reconcile workloads, and schedule pods.</td></tr>
+        <tr><td>Worker node</td><td>A physical server or virtual machine.</td><td>Run assigned pods through the kubelet and container runtime.</td></tr>
+        <tr><td>Pod</td><td>Kubernetes' smallest deployable unit.</td><td>Run one or more containers together on a node.</td></tr>
+        <tr><td>gevent worker</td><td>An application process inside the backend container.</td><td>Handle concurrent requests and WebSocket connections.</td></tr>
+      </tbody></table></div>
+      
+<p><strong>Worker node and gevent worker are different layers.</strong> The node is a machine. The gevent worker is a Python application process running inside a container.</p>
+      
+<h4>Example: HPA scales the backend from two pods to four</h4>
+      
+<p>Assume a cluster has two worker nodes. The backend initially has two pods, each running two gevent workers. If resource metrics call for four pods:</p>
+      
+<ol>
+        <li><strong>HPA updates the desired replica count</strong> on the backend Deployment.</li>
+        <li><strong>Deployment and ReplicaSet controllers reconcile that count,</strong> creating the additional pod objects.</li>
+        <li><strong>The scheduler selects a node</strong> for each new pod, based on available resources and scheduling constraints.</li>
+        <li><strong>The selected node starts the pod's containers</strong> through its kubelet and container runtime.</li>
+        <li><strong>The backend starts its two gevent workers.</strong> Once ready, the pod can receive new WebSocket connections.</li>
+      </ol>
+      
+<p><strong>More pods do not necessarily mean more nodes.</strong> New pods can use the existing machines if they have enough resources. If no node can accommodate a pod, it can remain Pending. Adding nodes requires separate provisioning or node autoscaling; this HPA does not do that.</p>
+      
+<p>The application hierarchy is: <strong>cluster → worker node → pod → container → gevent worker → WebSocket connections.</strong> The control plane manages this environment; it is not an extra container layer inside every worker node.</p>
+
+      
+    </article>
+    <nav class="kubernetes-jump" aria-label="Lesson navigation"><a href="./analytics-tech-kubernetes-deployment-basics.html">← Deployment basics</a> · <a href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers →</a></nav>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+
+<script src="../../assets/js/cluster-browser-links.js?v=compact-workers-1?v=15"></script>
+</body>
+</html>

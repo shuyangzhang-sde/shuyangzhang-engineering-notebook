@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Redis Pub/Sub — Tech Stack — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Redis Pub/Sub</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" aria-current="page" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html" class="">Tech Stack</a><span>/</span>Redis Pub/Sub</p>
+    <h1 id="topic-heading">Redis Pub/Sub</h1>
+    <article class="pubsub-notes" id="redis-pubsub" lang="zh-CN" aria-labelledby="redis-pubsub-heading">
+      <h3 id="redis-pubsub-heading">Redis Pub/Sub（Publish/Subscribe）</h3>
+      <p><strong>Redis Pub/Sub（Publish/Subscribe）</strong> 是 Redis 提供的一种<strong>实时消息通信机制</strong>，中文叫做「发布/订阅模式」。</p>
+      <p>它让不同的服务之间可以通过 Redis 发送和接收消息，而不需要直接互相调用。</p>
+
+      <h4>1. Redis Pub/Sub 怎么工作？</h4>
+      <p>先理解三个核心概念；下面的 orders 图是通用教学示意，项目实际使用的是 analytics:events 频道：</p>
+      <ul>
+        <li><strong>Publisher（发布者）</strong>：发送消息，例如订单服务。</li>
+        <li><strong>Channel（频道）</strong>：Redis 中传递消息的通道，例如 <code>orders</code>。</li>
+        <li><strong>Subscriber（订阅者）</strong>：订阅频道并接收消息，例如库存服务、通知服务。</li>
+      </ul>
+      <p>当订单服务向 <code>orders</code> 频道发布一条消息，所有正在订阅这个频道的服务都会收到。</p>
+      <figure class="pubsub-diagram"><img src="../../assets/images/redis-pubsub.svg" width="1152" height="772" alt="Publisher 通过 Redis 的 orders 频道向 Subscriber A 库存服务、Subscriber B 通知服务和 Subscriber C 分析服务广播消息。" loading="lazy" decoding="async"></figure>
+
+      <h4>2. 项目里 ingest 如何更新 Redis 并发布事件?</h4>
+      <p><strong>发布者是执行 ingest() 的后端 worker。</strong>校验后的事件先写入 PostgreSQL：events 原始记录和 event_rollup_minute 的计数、值之和在同一个数据库事务内提交。Redis 操作发生在该事务结束之后。</p>
+      <p>如果 <code>REDIS_URL</code> 为空、<code>r() is None</code>，ingest 在数据库提交后更新入库指标并直接返回，跳过所有 Redis 更新与 PUBLISH。这是正常的 Postgres-only 模式，不是 Redis 连接失败后的自动降级。</p>
+      <p>配置了 Redis 时，ingest 为本批事件构建 payload，包含 source、type、user_id、value、props、ISO 格式 occurred_at，以及毫秒时间戳 ingested_at；随后排入以下命令：</p>
+      <div class="analytics-table" role="region" aria-label="ingest 的 Redis 更新" tabindex="0"><table><thead><tr><th>Redis 内容</th><th>实际操作</th><th>保留范围</th></tr></thead><tbody>
+        <tr><td>每日总数与用户数</td><td><code>stats:total:{source}:{day}</code> 使用 INCRBY；<code>hll:users:{source}:day:{day}</code> 使用 PFADD，估算去重用户数。</td><td>EXPIRE 为 3 天；day 按本次 ingest 的 UTC 时间生成。</td></tr>
+        <tr><td>分钟数量与用户数</td><td><code>stats:min:{source}:{minute}</code> 使用 INCRBY；分钟 HLL 使用 PFADD。</td><td>EXPIRE 为 3 小时；minute 按事件 occurred_at 计算。</td></tr>
+        <tr><td>每日类型分布</td><td><code>stats:types:{source}:{day}</code> 使用 HINCRBY。</td><td>EXPIRE 为 3 天。</td></tr>
+        <tr><td>分钟维度分布</td><td>对配置的 DIM_KEYS，读取 props 中非空值，截取至 120 字符，向 <code>dim:{source}:{key}:{minute}</code> 的哈希字段累计。</td><td>EXPIRE 为 3 小时。</td></tr>
+        <tr><td>最近事件列表</td><td>每个 source 从本批最多取最后 50 条 LPUSH 到 <code>feed:{source}</code>，再 LTRIM 0..199。</td><td>最多保留 200 条列表项；此处没有设置 EXPIRE，也不是完整事件日志。</td></tr>
+        <tr><td>实时广播</td><td>最后向 channel 执行 PUBLISH，消息为 <code>{"kind":"events","events":payload}</code>，包含本批全部事件，不受 feed 的 50 条截取限制。</td><td>频道不保存供离线订阅者追赶的历史。</td></tr>
+      </tbody></table></div>
+      <p>上面的过期时间相对于执行 EXPIRE 的时刻，并在相应 key 再次更新时刷新，不等于每天零点或分钟结束立即删除。</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">ingest.py · Redis 操作顺序（节选）</p><pre><code class="language-python">pipe = r().pipeline(transaction=False)
+# 前面向 pipe 排入计数、HLL、维度和 feed 更新
+pipe.publish(channel, json.dumps({"kind": "events", "events": payload}))
+pipe.execute()</code></pre></div>
+      <p><code>pipe.publish()</code> 先把命令排入 pipeline，真正执行发生在 <code>pipe.execute()</code>。调用方传入 <code>cfg.EVENTS_CHANNEL</code>，默认是 <code>analytics:events</code>；所有相关 worker 必须配置相同频道才能相互收发。</p>
+      <p><strong>pipeline 用于批量发送命令，transaction=False 不提供 MULTI/EXEC 原子性。</strong>PUBLISH 排在缓存更新之后，但不能据此认为数据库、所有 Redis 命令与浏览器接收构成同一个事务。代码没有检查 PUBLISH 返回的订阅者数量，也没有等待 worker 或浏览器确认。</p>
+      <h4>3. 各 worker 如何接收并分发?</h4>
+      <p><code>create_app()</code> 仅在 REALTIME=ws 且 Redis 客户端存在时创建 Hub 并调用 start()。Gunicorn 默认有两个 gevent worker；当前启动方式由各 worker 加载应用，因此<strong>每个 worker 独立订阅一次，而不是每个浏览器订阅一次</strong>。</p>
+      <div class="rollup-sql-block"><p class="rollup-sql-label">hub.py · 订阅与接收（节选）</p><pre><code class="language-python">ps = r().pubsub(ignore_subscribe_messages=True)
+ps.subscribe(self.cfg.EVENTS_CHANNEL)
+for msg in ps.listen():
+    if msg and msg.get("type") == "message":
+        try:
+            self.inbox.put_nowait(msg["data"])
+        except queue.Full:
+            pass</code></pre></div>
+      <ol><li><strong>Redis 广播：</strong>同一消息分别送给当时连接且订阅该频道的各个 worker，不是竞争消费队列中的一份任务。</li><li><strong>本地 inbox：</strong>每个 Hub 最多缓存 10,000 条 Redis 消息；满时丢弃新消息，没有丢弃计数或日志。每条 Redis 消息可以包含多条事件。</li><li><strong>合并与 source 分组：</strong>_flush 按 BROADCAST_WINDOW_MS（默认 10 ms）收集合并，解析 events，再按 source 分组。没有客户端时，取出的内容会被跳过，不为未来连接保存。</li><li><strong>每连接队列：</strong>对有订阅者的 source 序列化一次，帧包含 kind、events、sent_at；投递给本 worker 中订阅该 source 的连接。订阅 * 的连接接收全部 source 的合并帧。过滤发生在 worker 内，不是建立不同 Redis source 频道。</li><li><strong>WebSocket 发送：</strong>各连接从自己的 Client.q 取帧并 conn.send()。默认最多 256 个待发送帧；满时丢弃新帧，增加内存中的 dropped，不阻塞其他连接，也不通知浏览器。</li></ol>
+      <p>_stats_tick 是另一条约每秒运行的路径：把本 worker 连接数写入有效期 5 秒的 Redis 心跳 key，并将 stats 汇总帧投递给本 worker 的客户端。stats 不是通过上述 PUBLISH 事件频道传过来的，但与 events 共用客户端发送队列。</p>
+      <p>相关细节见 <a href="./analytics-tech-websockets.html#websocket-multi-pod-heading">Scaling &amp; reconnection</a> 与 <a href="./analytics-tech-websockets.html#websocket-backpressure-heading">Backpressure &amp; slow clients</a>。</p>
+      <h4>4. Redis Pub/Sub 和 Redis Cache 有什么区别？</h4>
+      <div class="analytics-table" role="region" aria-label="Redis Cache 和 Redis Pub/Sub 对比" tabindex="0">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Redis Cache</th><th scope="col">Redis Pub/Sub</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">主要作用</th><td>缓存数据</td><td>实时传递消息</td></tr>
+            <tr><th scope="row">是否存储数据</th><td>是</td><td>否</td></tr>
+            <tr><th scope="row">读取方式</th><td><code>GET</code></td><td><code>SUBSCRIBE</code></td></tr>
+            <tr><th scope="row">写入方式</th><td><code>SET</code></td><td><code>PUBLISH</code></td></tr>
+            <tr><th scope="row">使用场景</th><td>用户信息、API 缓存</td><td>实时通知、事件广播</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>5. Redis 断连期间的消息会补发吗?</h4>
+      <p><strong>不会自动补发。</strong>当前项目使用 SUBSCRIBE / PUBLISH，没有 Redis Streams、消费游标、ACK、Outbox 或从 PostgreSQL 扫描历史并重新发布的恢复任务。</p>
+      <div class="analytics-table" role="region" aria-label="Redis 故障与消息恢复边界" tabindex="0"><table><thead><tr><th>故障位置</th><th>当前行为</th><th>恢复后会怎样</th></tr></thead><tbody>
+        <tr><td>某个 worker 的订阅连接中断</td><td>_listen 捕获异常、记录 warning，sleep 1 秒，再创建 Pub/Sub 对象并订阅；断开期间可能错过其他正常发布者的消息。</td><td>重新订阅后接收后续发布的消息，不补发错过的批次。已进入本地队列的内容可能继续处理，但那不是 Redis 历史重放。</td></tr>
+        <tr><td>Redis 服务不可用或发布端 pipeline 失败</td><td>PostgreSQL 原始记录与 Rollup 已提交，不回滚；异常向 ingest 调用方传播。Redis 命令可能未执行、部分执行，或执行后确认丢失。</td><td>没有自动缓存重建或可靠补发。不能仅凭异常断言所有缓存更新与 PUBLISH 都完全没执行。</td></tr>
+        <tr><td>调用方重新提交整批事件</td><td>这是新的 ingest 请求；当前没有 Event ID 去重，会再次插入数据库并累计。</td><td>可能再次更新 Redis 和 PUBLISH，产生重复；调用方重试不等于精确补发缺失消息。</td></tr>
+        <tr><td>WebSocket 在 Redis 恢复期间仍保持打开</td><td>Redis 监听失败不会主动关闭所有浏览器连接；前端仍可能显示 live。</td><td>恢复后继续实时流，不发送丢帧通知，也不自动重放历史事件。</td></tr>
+      </tbody></table></div>
+      <p><code>redis_client.py</code> 的 health_check_interval=30 和 socket_keepalive 是 Redis 连接相关设置，不是消息保留或重放机制。已配置 Redis 但连接失败时，也不会自动把客户端设为 None 并转成 Postgres-only 模式。</p>
+      <p>前端有每 60 秒覆盖 breakdown 与 dims 的部分聚合校准；重建 WebSocket 也会收到 hello 汇总。这些都不是历史事件重放；timeseries / feed 不会因重连自动重取，有 Redis 时 dims 仍读取 Redis，不能借此修复 Redis 本身缺失的缓存。详见 <a href="./analytics-tech-websockets.html#snapshot-reconciliation-heading">Snapshot reconciliation</a>。</p>
+      <p>需要可靠补发时，可以另行设计 Outbox 与持久化事件流，并配合幂等处理；这些是未来方案，当前仓库尚未实现。数据库、Redis 与请求重试之间的边界见 <a href="./analytics-tech-websockets.html#data-consistency-heading">Consistency &amp; recovery</a>。</p>
+      <p><strong>一句话记忆：</strong></p>
+      <blockquote><p>Redis Pub/Sub = <strong>Publisher sends a message to a channel, and Redis broadcasts it to all active subscribers.</strong></p></blockquote>
+      <p>也就是一种 <em>fire-and-forget messaging mechanism</em>（发出去就不等待订阅者确认）。</p>
+      <p>在这个项目中，<strong>Redis key 保存实时统计和有限的最近事件；Pub/Sub 负责把新批次广播到各 worker，两者不提供离线消息自动补发。</strong></p>
+      <p class="note">代码依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingest.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">hub.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/redis_client.py">redis_client.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/config.py">频道与合并窗口配置</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">Hub 启动与 WebSocket 发送</a>。</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+</body>
+</html>

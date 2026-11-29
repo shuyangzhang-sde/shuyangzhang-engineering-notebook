@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="1. What events were being streamed, and what does each event represent? — interview answer, follow-up questions, and source code.">
+<title>1. What events were being streamed, and what does each event represent? — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+
+<style>
+.bq-notes h2{margin:64px 0 24px;font-size:28px;line-height:1.5;scroll-margin-top:88px}
+.bq-notes h3{margin-top:30px}.bq-notes pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bq-notes pre code{overflow-wrap:anywhere}
+.bq-notes table{min-width:0;width:100%;table-layout:auto}.bq-notes th,.bq-notes td{overflow-wrap:anywhere;vertical-align:top}
+.bq-jump{display:flex;flex-wrap:wrap;gap:12px 24px;margin:28px 0}.bq-pipeline{border-left:3px solid var(--blue);padding:0 0 0 20px;margin:28px 0}.bq-pipeline figcaption{font-weight:600}
+@media(max-width:600px){.bq-notes h2{font-size:23px}.bq-notes pre{font-size:14px;padding:14px}.bq-notes table{font-size:14px}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">1. What events were being streamed, and what does each event represent?</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html" aria-current="page">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+
+<main id="reading" tabindex="-1" class="analytics"><section class="chapter" aria-labelledby="bq-heading"><p class="breadcrumb">Real-Time Analytics<span>/</span><a href="./analytics-bq.html">BQ</a><span>/</span>Question 1</p><h1 id="bq-heading">1. What events were being streamed, and what does each event represent?</h1><article class="pubsub-notes bq-notes" lang="en"><h3>Other ways an interviewer might ask</h3>
+<ul>
+<li>What kind of data was flowing through the dashboard?</li>
+<li>Can you walk me through what a single event looks like?</li>
+<li>Where did the events come from, and what did they tell you?</li>
+<li>Were you processing real user activity or simulated traffic?</li>
+<li>What information did you capture for each event?</li>
+</ul>
+<h3>How I’d answer</h3>
+<blockquote>
+<p>There were three sources. The main live feed was Wikimedia’s recent changes. Each event represents something that happened on a wiki, like an edit, a new page, or a log action. I kept details like the page title, who made the change, whether it was a bot, and how much the page size changed.</p>
+<p>I also added a tracker to my personal website. That sends an event when someone views a page, clicks a link, or spends 30 seconds with the page visible. That lets me see where visitors come from and what they do after they arrive.</p>
+<p>The third source was a simulator for testing. It generates things like clicks, signups, and purchases so I can test bursts of traffic without depending on the live feed. Those purchases are synthetic data.</p>
+</blockquote>
+<h3>What an event contains</h3>
+<p>All three sources use the same fields: <code>source</code>, <code>type</code>, <code>user_id</code>, <code>value</code>, <code>props</code>, and <code>ts</code>. That lets them share the same ingestion and storage code while keeping their statistics separate.</p>
+<div class="analytics-table" role="region" aria-label="Event sources" tabindex="0"><table>
+<thead><tr><th scope="col">Source</th><th scope="col">One event means</th><th scope="col">Useful details</th></tr></thead>
+<tbody>
+<tr><td>Wikipedia</td><td>An edit, page creation, log action, or category change.</td><td>The wiki, page title, editor, timestamp, and bot flag. <code>value</code> is the absolute page-size change in bytes; <code>props.delta</code> keeps the sign.</td></tr>
+<tr><td>Website</td><td>A <code>page_view</code>, <code>link_click</code>, or <code>engaged</code> event after 30 seconds of visible time.</td><td>The page path, referral source, and link target. The visitor ID is generated in the browser and stored locally.</td></tr>
+<tr><td>Simulator</td><td>A generated view, click, cart addition, purchase, signup, or error.</td><td>A synthetic user ID and test properties. For purchases, <code>value</code> is a simulated amount.</td></tr>
+</tbody></table></div>
+<h3>The code behind it</h3>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/connectors/wikipedia.py"><code>connectors/wikipedia.py</code></a></p>
+<pre><code class="language-python">def to_event(rc: dict) -&gt; dict | None:
+    &quot;&quot;&quot;Map a recentchange record to the analytics event schema.&quot;&quot;&quot;
+    if rc.get(&quot;meta&quot;, {}).get(&quot;domain&quot;) == &quot;canary&quot;:   # Wikimedia&#x27;s synthetic health events
+        return None
+    length = rc.get(&quot;length&quot;) or {}
+    delta = (length.get(&quot;new&quot;) or 0) - (length.get(&quot;old&quot;) or 0)
+    etype = rc.get(&quot;type&quot;, &quot;unknown&quot;)
+    return {
+        &quot;source&quot;: &quot;wikipedia&quot;,
+        &quot;type&quot;: etype,                                   # edit | new | log | categorize
+        &quot;user_id&quot;: (rc.get(&quot;user&quot;) or &quot;anonymous&quot;)[:128],
+        &quot;value&quot;: abs(delta),                             # bytes changed
+        &quot;ts&quot;: rc.get(&quot;meta&quot;, {}).get(&quot;dt&quot;) or rc.get(&quot;timestamp&quot;),
+        &quot;props&quot;: {
+            &quot;wiki&quot;: rc.get(&quot;wiki&quot;),
+            &quot;bot&quot;: &quot;bot&quot; if rc.get(&quot;bot&quot;) else &quot;human&quot;,
+            &quot;title&quot;: (rc.get(&quot;title&quot;) or &quot;&quot;)[:200],
+            &quot;url&quot;: rc.get(&quot;title_url&quot;) or rc.get(&quot;meta&quot;, {}).get(&quot;uri&quot;),
+            &quot;delta&quot;: delta,
+            &quot;ns&quot;: rc.get(&quot;namespace&quot;),
+            **({&quot;log_type&quot;: rc[&quot;log_type&quot;]} if rc.get(&quot;log_type&quot;) else {}),
+        },
+    }</code></pre>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/tracker/rta.js"><code>tracker/rta.js</code></a></p>
+<pre><code class="language-javascript">  var queue = [], timer = null;
+  function send(type, props) {
+    queue.push({
+      type: type,
+      user_id: visitor,
+      ts: Date.now(),
+      props: Object.assign({ path: location.pathname, ref_source: refSource }, props || {}),
+    });
+    if (!timer) timer = setTimeout(flush, 1000);   // coalesce bursts into one beacon
+  }</code></pre>
+<p>The website tracker calls <code>send("page_view", ...)</code>, <code>send("link_click", ...)</code>, and <code>send("engaged", { seconds: 30 })</code>. The collection endpoint forces the source to <code>site</code>. The Wikipedia connector reads server-sent events and forwards them over HTTP, flushing every 250 ms by default in batches of up to 200 events.</p><nav class="bq-jump" aria-label="Question navigation"><a href="./analytics-bq.html">All questions</a> <a href="./analytics-bq-redis.html">Next question</a></nav></article></section></main><footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer><script src="../../assets/js/book.js?v=sql-colors-3"></script></body></html>

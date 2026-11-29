@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Engineering Decisions — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">为历史查询、实时交付和部署环境做取舍。</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="分钟预聚合（rollup）" href="./analytics-tech-postgresql-rollup.html" class="">分钟预聚合（rollup）</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics">
+  <section class="chapter" id="decisions" aria-labelledby="decisions-heading">
+    <p class="breadcrumb">Real-Time Analytics<span>/</span>Engineering Decisions</p>
+    <h1 id="decisions-heading">为历史查询、实时交付和部署环境做取舍。</h1>
+    <article class="pubsub-notes rollup-guide" lang="zh-CN" aria-label="根据实际代码整理的设计取舍">
+      <p>这些决策围绕三个需求：保留可查询的历史、让在线仪表盘及时更新，以及在常驻服务和 Vercel 两种环境下复用业务逻辑。下文依据当前源码说明实现与代价；“为什么”结合 README 的设计说明和代码结构解释，不把未来方案写成已有能力。</p>
+      <h2 id="decision-storage">1. PostgreSQL + Redis：持久历史与实时读取分工</h2>
+      <p><strong>选择：</strong>PostgreSQL 保存 events 与 event_rollup_minute；Redis 保存实时计数、HyperLogLog、维度哈希和最近事件列表，同时通过 Pub/Sub 跨 worker 广播。</p>
+      <p><strong>解决的问题：</strong>历史明细和聚合可用 SQL 查询；高频总览、近似去重和维度读取不必每次扫描原始记录。每个 worker 订阅同一频道，本地分发，让事件可以在一个 Pod 入库、被连接到另一个 Pod 的浏览器看到。</p>
+      <p><strong>代价：</strong>多维护一套服务与统计口径。ingest 先提交 PostgreSQL，再执行 Redis 非事务 pipeline；两者没有统一事务。Redis 失败不回滚数据库，请求重试却可能重复入库。key 过期或缺失不会自动回源重建，HLL 用户数还是近似值；不能假设 Redis 与 PostgreSQL 所有数字始终相同。</p>
+      <p><strong>为何使用轻量 Pub/Sub：</strong>README 的目标是在线广播，而不是保存消费历史，因此没有引入持久消息日志或消费者组。但 Postgres 保存原始记录，不等于项目已经实现从数据库向订阅者补发。当前没有 Event ID 去重、Outbox 或可靠 Replay；需要无缺口交付时，应重新设计这一层。</p>
+      <p>Redis 仍是可选项：REDIS_URL 为空时，summary、dims、recent 使用 PostgreSQL 路径，实时传输改为轮询。配置了 Redis 但它故障时，不会自动变为无 Redis 模式。详见 <a href="./analytics-tech-redis.html">Redis 读取分工</a>与 <a href="./analytics-tech-redis-pubsub.html">Pub/Sub</a>。</p>
+      <h2 id="decision-rollup">2. 分钟 Rollup：把重复统计开销移到写入时</h2>
+      <p><strong>选择：</strong>每批 ingest 在内存按 source、occurred_at 所在分钟、type 分组，计算 cnt 和 value_sum；原始事件插入与 Rollup UPSERT 在同一个 PostgreSQL 事务中完成。</p>
+      <p><strong>解决的问题：</strong>趋势图与类型分布反复查询相同时间桶，直接读少量聚合行可以避免每次扫描大量 events。source 隔离不同输入流，分钟粒度对应仪表盘趋势；原始记录在保留期内仍支持明细与其他维度查询。</p>
+      <p><strong>代价：</strong>每次写入增加聚合更新、索引维护和热门桶的并发锁竞争；读取更省不代表写入免费。ON CONFLICT 的加法是原子累计，不是事件去重，整批重试会再次加数。Rollup 是普通增量表，不是物化视图或后台定时刷新。</p>
+      <p><strong>信息取舍：</strong>保留 source、分钟、type、数量和值之和，可以进一步累计或推导平均值；不保留 user_id、页面等完整 props、事件顺序与值分布。删除原始事件后，不能仅凭 Rollup 恢复明细、精确去重人数或新的维度统计。当前没有时间分区，原始数据清理与 Rollup 保留是另外的策略。</p>
+      <p>分钟聚合适合当前固定的时间与类型查询；若产品需要秒级趋势、更多分组维度或重算历史，就需要保留相应原始记录或扩展聚合模型。实现见 <a href="./analytics-tech-postgresql-rollup.html">分钟预聚合</a>，实测范围见 <a href="./analytics-tech-websockets.html#performance-diagnosis-heading">Performance &amp; load testing</a>。</p>
+      <h2 id="decision-queues">3. 每连接有界队列：隔离慢客户端，接受实时丢帧</h2>
+      <p><strong>选择：</strong>每连接一个最多 256 帧的 Client.q。广播用 put_nowait 投递，发送循环另行取帧并 conn.send；队列满时丢弃新帧、增加 Client.dropped，不等待空位。</p>
+      <p><strong>解决的问题：</strong>把共享广播与单个连接的发送速度解耦，限制慢连接占用的待发送帧数，避免一个客户端等空位拖住其他客户端。worker 的 Hub inbox 也有 10,000 条 Redis 消息上限。</p>
+      <p><strong>代价：</strong>客户端会漏事件；保留旧帧、丢弃新帧，也不保证看到最新状态。帧可能包含很多事件，容量按数量而非字节限制。客户端队列满不主动断线、不通知浏览器；dropped 只是内存计数。Hub inbox 满时直接丢弃新消息，可能影响该 worker 内多个连接，而且没有丢弃计数。</p>
+      <p>这是有界缓冲与过载丢弃，没有把下游压力反馈给采集器让它减速。若场景要求每条事件可靠交付，就需要缺口检测、确认与持久化重放，不能仅把队列调大。当前部分统计由每 60 秒的快照校准，但并不能补齐所有漏掉的事件。详见 <a href="./analytics-tech-websockets.html#websocket-backpressure-heading">Backpressure &amp; slow clients</a>。</p>
+      <h2 id="decision-fanout">4. 按 source 合并广播：减少重复序列化与小帧</h2>
+      <p><strong>选择：</strong>每个 worker 独立订阅 Redis；_flush 默认等待 10 ms 合并窗口，按 source 分组，每个被观看的 source 序列化一次，投递给本 worker 的相关连接。前端再每 250 ms 把缓冲提交到 React 状态。</p>
+      <p><strong>收益：</strong>合并突发输入，减少许多小帧与重复 JSON 序列化；只投递浏览器正在看的 source，降低客户端处理量。前端以批次提交，减少按单事件更新状态的压力。</p>
+      <p><strong>代价：</strong>引入窗口等待与前端显示等待；10 ms 配置不等于端到端延迟保证。各 worker 仍订阅整个频道，source 过滤发生在本地，不会减少 Redis 向 worker 的全部输入流量；增加 worker 也增加订阅与分发开销。WebSocket 连接有状态，扩容不会自动重新分布旧连接。</p>
+      <h2 id="decision-transport">5. WebSocket 与 Vercel 轮询：同一业务核心，适配不同运行条件</h2>
+      <div class="analytics-table" role="region" aria-label="WebSocket 与 Vercel 轮询的设计取舍" tabindex="0"><table><thead><tr><th>方面</th><th>常驻 WebSocket 模式</th><th>Vercel 默认轮询模式</th></tr></thead><tbody>
+        <tr><td>运行前提</td><td>REALTIME=ws 且 Redis 客户端存在；Gunicorn / gevent worker 持有 Hub 和长连接。</td><td>默认 REALTIME=poll、Redis 为空，静态前端 + Flask Python function，复用 ingest 与 SQL 查询。</td></tr>
+        <tr><td>为何选择</td><td>在线事件推送，避免浏览器为每次更新不断发请求；借 Pub/Sub 跨 worker 广播。</td><td>适配没有本项目常驻 Hub / WebSocket 进程的 serverless 部署，省去 Redis 的必需依赖。</td></tr>
+        <tr><td>事件读取</td><td>Redis PUBLISH → worker inbox → Client.q → /ws。</td><td>/api/live 从 events 按 source + id 游标读取；请求完成后约 1 秒再轮询，另有网络与查询耗时。</td></tr>
+        <tr><td>Wikipedia 采集</td><td>独立常驻 connector 持续读取 SSE，批量 POST /api/events。</td><td>有人选中 Wikipedia 时，前端立即并每 20 秒尝试一次短时拉取；服务端锁协调多个观看者，默认每次读取 25 秒。</td></tr>
+        <tr><td>主要成本</td><td>长连接、worker 队列、Redis 与连接退出管理；需要协调扩缩容。</td><td>轮询与 summary 请求增加数据库 / function 调用；每个观看者仍有自己的读取请求，锁只协调采集任务，不共享所有查询。</td></tr>
+        <tr><td>恢复范围</td><td>前端带抖动的指数退避重连，hello / stats 覆盖总览；Pub/Sub 不重放离线事件。</td><td>同一轮询 effect 的 cursor 用于后续请求；首次请求仅从当前最大 id 开始，刷新或切 source 不自动恢复旧 cursor。</td></tr>
+        <tr><td>持续性与延迟</td><td>常驻采集与推送更适合持续在线展示，但仍会因故障或队列满漏消息。</td><td>没有观看者或其他调用方时不保证持续采集；按需 SSE 仅在游标最近 120 秒内更新过时尝试续读，不是无限历史补采。</td></tr>
+      </tbody></table></div>
+      <p><strong>模式是配置选择，不是故障自动切换。</strong>前端通过 /api/config 获取 ws 或 poll；WebSocket 连不上只继续重连，不自动改用 /api/live。轮询读取持久化表也不等于完整可靠消息系统：id 是本地序列号，代码没有消费确认或持久化浏览器进度，并发事务的 id 分配顺序也不保证等同于提交顺序。</p>
+      <p>两个模式都在初始化与 source 变化时读取历史状态，并每 60 秒覆盖 breakdown / dims。WebSocket 重连不会自动重取 timeseries / feed；REST 快照和实时事件没有共享水位，仍可能出现重复累加或覆盖竞争。详见 <a href="./analytics-tech-websockets.html#snapshot-reconciliation-heading">Snapshot reconciliation</a>。</p>
+      <h2 id="decision-boundaries">这些选择共同接受了什么边界?</h2>
+      <p>当前实现优先支持可查询的持久记录与及时的在线展示，实时链路是尽力交付。数据库同事务写入、连接重连、周期性状态校准分别解决不同问题，合起来仍不构成端到端 exactly-once 或完整历史恢复。</p>
+      <p>如果需求变成“每一条都不能丢、重试不能多算、所有客户端能追赶历史”，需要稳定 Event ID、事务内去重与 Outbox、可重放的日志 / 历史 API、快照水位与客户端确认等配套设计。这些是重新评估架构时的方向，不是当前已实现的能力。</p>
+      <p><a href="./analytics-architecture.html">查看完整 Architecture 与两种 data flow</a>。</p>
+      <p class="note">依据：<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/README.md">README 设计说明</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingest.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/stats.py">stats.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">hub.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/config.py">config.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/wikipull.py">wikipull.py</a>、<a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js">useLiveStream.js</a>。</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+</body>
+</html>

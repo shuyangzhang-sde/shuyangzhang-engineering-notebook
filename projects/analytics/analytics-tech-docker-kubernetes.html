@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Docker &amp; Kubernetes — Tech Stack — Real-Time Analytics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+<link rel="stylesheet" href="../../assets/css/hpa-diagram.css?v=1">
+<style>
+.tech-topic article h2[id]{scroll-margin-top:88px}
+/* Give each learning section a clear pause without adding dividers. */
+.tech-topic article h2[id]:not(#deployment-basics-heading){margin-top:80px;margin-bottom:24px}
+@media(max-width:650px){.tech-topic article h2[id]:not(#deployment-basics-heading){margin-top:56px}}
+
+#connection-assignment{scroll-margin-top:88px}
+#gevent-heading{scroll-margin-top:88px}
+.kubernetes-jump{display:block;line-height:2;margin:20px 0 32px}
+.kubernetes-jump a{display:inline;padding:0;white-space:normal}
+.deployment-map{margin:28px 0;overflow-x:auto}
+.deployment-map svg{display:block;width:100%;min-width:720px;height:auto;color:var(--ink)}
+.deployment-map rect{fill:var(--paper);stroke:var(--rule,#dce3ed);stroke-width:1.5}
+.deployment-map .map-group{fill:var(--panel)}
+.deployment-map .map-highlight{fill:var(--wash)}
+.deployment-map text{fill:currentColor;font:16px "DM Sans",system-ui,sans-serif;text-anchor:middle}
+.deployment-map .map-note{font-size:13px;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.deployment-map .map-edge{fill:none;stroke:var(--blue);stroke-width:1.5}
+.deployment-map .map-discovery{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}
+.gevent-diagram{margin:24px 0}
+.gevent-diagram>.gevent-box+h4{margin-top:36px}
+.gevent-diagram .gevent-box{padding:18px;background:var(--paper);border:1px solid var(--rule,#dce3ed);border-radius:10px;text-align:center}
+.gevent-diagram .gevent-box strong,.gevent-diagram .gevent-box span{display:block}
+.gevent-diagram .gevent-box span{margin-top:6px;color:var(--muted);font-size:14px}
+.gevent-diagram .gevent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.gevent-diagram .gevent-workers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gevent-diagram .gevent-active{background:var(--wash);border-color:var(--blue)}
+.gevent-diagram .gevent-direction{text-align:center;color:var(--muted);margin:12px 0}
+.gevent-diagram .gevent-greenlets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0}
+.gevent-diagram .gevent-greenlets span{margin:0;padding:6px 10px;background:var(--panel);border-radius:6px}
+@media(max-width:650px){.gevent-diagram .gevent-grid{grid-template-columns:1fr}}
+.connection-routing{margin-top:24px;overflow-x:auto}
+.connection-routing svg{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
+.connection-routing text{fill:currentColor;font-family:"DM Sans",system-ui,sans-serif;font-size:17px;text-anchor:middle}
+.connection-routing .route-note{font-size:14px;fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.connection-routing rect{fill:var(--paper);stroke:var(--rule,#dce3ed);stroke-width:1.5}
+.connection-routing .route-selected{fill:var(--wash);stroke:var(--blue)}
+.connection-routing .route-line{fill:none;stroke:var(--blue);stroke-width:2}
+.connection-routing .route-alternative{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}
+
+/* Nested runtime hierarchy: one full branch, with sibling workers expanded. */
+.nested-cluster .nest-key{color:var(--muted);margin:12px 0 20px}
+.nested-cluster .nest-layer{padding:20px;border:1px solid var(--rule,#dce3ed);border-radius:12px;background:var(--paper);min-width:0}
+.nested-cluster .nest-layer>.nest-layer{margin-top:18px}
+.nested-cluster .nest-cluster,.nested-cluster .nest-pod{background:var(--panel)}
+.nested-cluster .nest-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.nested-cluster .nest-level{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:var(--wash);color:var(--ink);font-size:13px}
+.nested-cluster .nest-kind{color:var(--muted);font-size:14px}
+.nested-cluster .nest-detail{font-size:14px;color:var(--muted);margin:10px 0 0}
+.nested-cluster .nest-control{padding:16px;margin:20px 0;background:var(--wash);border-radius:8px}
+.nested-cluster .nest-control span{display:block;font-size:14px;margin-top:8px;color:var(--muted)}
+.nested-cluster .nest-worker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.nested-cluster .nest-worker{padding:16px}
+.nested-cluster .nest-sockets{padding:14px;margin-top:18px;background:var(--panel);border-radius:8px}
+.nested-cluster .nest-sockets ul{font-size:14px;margin:12px 0 0;padding-left:20px}
+.nested-cluster .nest-sibling{color:var(--muted);font-size:14px;margin:16px 0 0}
+@media(max-width:850px){.nested-cluster .nest-worker-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.nested-cluster .nest-layer{padding:12px}.nested-cluster .nest-heading{gap:6px}.nested-cluster .nest-kind{flex-basis:100%}.nested-cluster .nest-sockets{padding:10px}}
+</style>
+<style>
+.socket-explainer{margin:28px 0}
+.socket-link{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;align-items:center;text-align:center}
+.socket-link .socket-end,.worker-owners{padding:20px;border:1px solid var(--rule,#dce3ed);border-radius:10px;background:var(--paper)}
+.socket-link strong,.socket-link span{display:block}
+.socket-link span{margin-top:8px;color:var(--muted)}
+.socket-link .socket-channel{font-size:15px}
+.worker-owners-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.worker-owners{text-align:center}.worker-owners p{margin:12px 0}
+.cluster-overview{margin:28px 0}
+.cluster-overview .cluster-boundary{padding:22px;border:1px solid var(--rule,#dce3ed);border-radius:12px}
+.cluster-overview .cluster-control{padding:18px;margin:16px 0;background:var(--wash);border-radius:10px;text-align:center}
+.cluster-overview .cluster-nodes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cluster-overview .cluster-node{padding:18px;background:var(--paper);border:1px solid var(--rule,#dce3ed);border-radius:10px}
+.cluster-overview .cluster-pod{padding:12px;margin-top:12px;background:var(--panel);border-radius:8px}
+.cluster-overview .cluster-pod span{display:block;color:var(--muted);font-size:14px;margin-top:6px}
+.cluster-overview .cluster-direction{text-align:center;color:var(--muted)}
+#cluster-nodes-heading{scroll-margin-top:88px}
+@media(max-width:650px){.cluster-overview .cluster-nodes{grid-template-columns:1fr}}
+.greenlet-stepper{padding:22px;border:1px solid var(--rule,#dce3ed);border-radius:12px;background:var(--paper)}
+.greenlet-stepper header,.greenlet-stepper .step-controls{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.greenlet-stepper .step-clients{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.greenlet-stepper .step-client{text-align:center;padding:20px 12px;background:var(--panel);border:1px solid var(--rule,#dce3ed);border-radius:10px}
+.greenlet-stepper .step-client[data-running="true"]{background:var(--wash);border-color:var(--blue)}
+.greenlet-stepper .step-client strong,.greenlet-stepper .step-client span{display:block}
+.greenlet-stepper .step-client span{margin-top:8px;color:var(--muted)}
+.greenlet-stepper .step-controls{margin-top:26px}
+.greenlet-stepper button{display:inline-block;padding:10px 18px;border:1px solid var(--rule,#dce3ed);background:var(--paper);color:var(--ink);border-radius:22px}
+.greenlet-stepper button:disabled{opacity:.45;cursor:default}
+.greenlet-stepper button:last-child{background:var(--ink);color:var(--paper)}
+@media(max-width:650px){.socket-link,.worker-owners-grid{grid-template-columns:1fr}.greenlet-stepper .step-clients{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Docker &amp; Kubernetes</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" aria-current="page" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics tech-stack-layout">
+  <section class="chapter tech-topic" aria-labelledby="topic-heading">
+    <p class="breadcrumb"><a href="./analytics-tech-stack.html">Tech Stack</a><span>/</span>Docker &amp; Kubernetes</p>
+    <h1 id="topic-heading">Docker &amp; Kubernetes</h1>
+    <article class="pubsub-notes rollup-guide" lang="en" aria-labelledby="topic-heading">
+      <p><strong>Eight lessons, each on its own page.</strong> Start with deployment basics, then move from machines and processes to connections and scaling.</p>
+      <h2 id="runtime-structure">Runtime structure: Cluster → Node → Pod → Container → Application.</h2>
+      <ol class="kubernetes-lessons"><li><p><strong><a href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></strong></p><p>Build images and choose between local Compose services and a Kubernetes deployment.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></strong></p><p>Follow the nested hierarchy from the cluster and machines down to connection-owning processes.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></strong></p><p>Separate an application instance, a worker process, and a persistent connection.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-gevent.html">gevent</a></strong></p><p>Learn how cooperative scheduling lets one worker manage many waiting connections.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></strong></p><p>Follow the handshake, pod selection, worker acceptance, and live updates.</p></li></ol>
+      <h2 id="management-structure">Management structure: HPA → Deployment → ReplicaSet → Pod.</h2>
+      <ol class="kubernetes-lessons" start="6"><li><p><strong><a href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></strong></p><p>Read CPU and memory targets, resource requests, and replica recommendations.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></strong></p><p>See what happens to existing WebSockets when pods are added or removed.</p></li><li><p><strong><a href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></strong></p><p>Check Metrics Server, pod resources, replica counts, and HPA decisions.</p></li></ol>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+
+<script src="../../assets/js/kubernetes-legacy-links.js?v=1"></script>
+</body>
+</html>

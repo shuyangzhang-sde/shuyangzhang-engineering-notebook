@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling? — interview answer, follow-up questions, and source code.">
+<title>4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling? — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+
+<style>
+.bq-notes h2{margin:64px 0 24px;font-size:28px;line-height:1.5;scroll-margin-top:88px}
+.bq-notes h3{margin-top:30px}.bq-notes pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bq-notes pre code{overflow-wrap:anywhere}
+.bq-notes table{min-width:0;width:100%;table-layout:auto}.bq-notes th,.bq-notes td{overflow-wrap:anywhere;vertical-align:top}
+.bq-jump{display:flex;flex-wrap:wrap;gap:12px 24px;margin:28px 0}.bq-pipeline{border-left:3px solid var(--blue);padding:0 0 0 20px;margin:28px 0}.bq-pipeline figcaption{font-weight:600}
+@media(max-width:600px){.bq-notes h2{font-size:23px}.bq-notes pre{font-size:14px;padding:14px}.bq-notes table{font-size:14px}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html" aria-current="page">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+
+<main id="reading" tabindex="-1" class="analytics"><section class="chapter" aria-labelledby="bq-heading"><p class="breadcrumb">Real-Time Analytics<span>/</span><a href="./analytics-bq.html">BQ</a><span>/</span>Question 4</p><h1 id="bq-heading">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</h1><article class="pubsub-notes bq-notes" lang="en"><h3>Other ways an interviewer might ask</h3>
+<ul>
+<li>What caused Kubernetes to add more backend pods?</li>
+<li>Which metrics did you use for autoscaling, and why?</li>
+<li>How did you scale a service with long-lived WebSocket connections?</li>
+<li>What happened to existing connections when you added or removed a pod?</li>
+<li>How did you avoid disconnecting too many users during scale-down?</li>
+</ul>
+<h3>How I’d answer</h3>
+<blockquote>
+<p>I configured the HPA to scale the backend from two to ten pods using CPU and memory. The targets are 65 percent of the CPU request and 75 percent of the memory request. Kubernetes calculates a replica recommendation for each metric and uses the larger one. I expose the WebSocket connection count for monitoring, but it isn’t an autoscaling trigger in this version.</p>
+<p>The tricky part is that WebSockets are long-lived. Adding a pod gives new connections somewhere to go, but it doesn’t move existing connections off the old pods.</p>
+<p>Scaling down can disconnect people, so I made it gradual: a five-minute stabilization window and at most one pod removed per minute. There’s also a short delay before shutdown to give routing time to catch up. If a connection closes, the browser reconnects with exponential backoff and some randomness so clients don’t all retry at once.</p>
+</blockquote>
+<h3>What the configuration means</h3>
+<div class="analytics-table" role="region" aria-label="Backend autoscaling settings" tabindex="0"><table>
+<thead><tr><th scope="col">Setting</th><th scope="col">Current configuration</th></tr></thead>
+<tbody>
+<tr><td>Replica range</td><td>2–10 backend pods. Each pod defaults to two Gunicorn gevent workers.</td></tr>
+<tr><td>CPU target</td><td>Average utilization of 65% of the CPU request.</td></tr>
+<tr><td>Memory target</td><td>Average utilization of 75% of the memory request.</td></tr>
+<tr><td>Resource requests</td><td>250m CPU and 256Mi memory per backend container. The utilization targets are relative to these requests, not the limits.</td></tr>
+<tr><td>Scale up</td><td>No scale-up stabilization window. The policy allows up to a 100% increase over 30 seconds, within the replica limit.</td></tr>
+<tr><td>Scale down</td><td>A 300-second stabilization window, with at most one pod removed per 60 seconds.</td></tr>
+<tr><td>Shutdown</td><td>A 5-second preStop delay, a 30-second pod termination grace period, and a 20-second Gunicorn graceful timeout.</td></tr>
+</tbody></table></div>
+<p>The HPA changes the number of pods. It doesn’t change the number of workers inside a pod. The cluster also needs metrics-server to supply the resource metrics.</p>
+<h3>The code behind it</h3>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/k8s/20-backend.yaml"><code>k8s/20-backend.yaml</code></a></p>
+<pre><code class="language-yaml">apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: backend, namespace: analytics }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: backend }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } }
+    - type: Resource
+      resource: { name: memory, target: { type: Utilization, averageUtilization: 75 } }
+  behavior:
+    scaleUp: { stabilizationWindowSeconds: 0, policies: [{ type: Percent, value: 100, periodSeconds: 30 }] }
+    # scale down slowly: dropping a pod disconnects its WebSockets (clients auto-reconnect)
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 60 }] }</code></pre>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/gunicorn.conf.py"><code>backend/gunicorn.conf.py</code></a></p>
+<pre><code class="language-python">import os
+
+bind = f&quot;0.0.0.0:{os.getenv(&#x27;PORT&#x27;, &#x27;5000&#x27;)}&quot;
+worker_class = &quot;gevent&quot;                 # one greenlet per WebSocket -&gt; thousands per worker
+workers = int(os.getenv(&quot;WEB_CONCURRENCY&quot;, &quot;2&quot;))
+worker_connections = int(os.getenv(&quot;WORKER_CONNECTIONS&quot;, &quot;2000&quot;))
+timeout = 60
+graceful_timeout = 20
+keepalive = 5
+accesslog = &quot;-&quot; if os.getenv(&quot;ACCESS_LOG&quot;) else None</code></pre>
+<p>Source: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js"><code>frontend/src/useLiveStream.js</code></a></p>
+<pre><code class="language-javascript">      ws.onclose = () =&gt; {
+        if (closed) return;
+        setStatus(&quot;reconnecting&quot;);
+        const delay = Math.min(30_000, 500 * 2 ** retry++) * (0.5 + Math.random());
+        timer = setTimeout(connectWs, delay);
+      };</code></pre>
+<h3>If they ask whether shutdown is seamless</h3>
+<blockquote><p>I wouldn’t call it seamless. A connection stays with the worker that accepted it, so terminating that worker eventually closes the connection. The shutdown delay helps routing stop sending it new traffic, and the browser handles reconnecting. It doesn’t migrate the socket or guarantee that every live event is delivered.</p></blockquote>
+<p>The disruption budget keeps at least one pod available during voluntary disruptions that use the eviction API. It doesn’t protect every connection during HPA scale-down or a rolling update. Rolling updates have a separate <code>maxUnavailable: 0</code> setting.</p>
+<p>The repository validates the Kubernetes manifests, but doesn’t report a measured Kubernetes availability result. Configuration validation alone doesn’t establish an uptime percentage.</p><nav class="bq-jump" aria-label="Question navigation"><a href="./analytics-bq-postgresql.html">Previous question</a> <a href="./analytics-bq.html">All questions</a></nav></article></section></main><footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer><script src="../../assets/js/book.js?v=sql-colors-3"></script></body></html>

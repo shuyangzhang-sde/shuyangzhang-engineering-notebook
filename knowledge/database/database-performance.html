@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rollup &amp; Pre-aggregation">
+<title>Database — Rollup &amp; Pre-aggregation</title>
+<link rel="stylesheet" href="../../assets/css/book.css?v=database-1">
+<link rel="stylesheet" href="../../assets/css/database.css?v=15">
+<link rel="stylesheet" href="../../assets/css/database-query-planner.css?v=2">
+<link rel="stylesheet" href="../../assets/css/database-performance.css?v=2">
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Rollup &amp; Pre-aggregation</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./database.html">Database</a>
+    <nav id="contents" aria-label="Database notes">
+      <ol class="chapter-list">
+<li class="database-group-label">Database Management Systems</li>
+<li class="database-topic-label"><a href="./database.html">PostgreSQL &amp; SQL</a></li>
+
+        <li class="database-topic-page"><a href="./database.html">SQL、PostgreSQL 与 Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#relationship">1. 三者之间的关系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-level">2. PostgreSQL 和 MySQL 才是同一个层级</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-differences">3. PostgreSQL 和 MySQL 的区别</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#why-planner">4. 为什么需要 Query Planner?</a></li>
+        <li class="database-topic-page"><a href="./database-query-planner.html">Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#query-processing">1. PostgreSQL 查询处理流程</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#execution-strategies">2. Query Planner 有哪些执行策略?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-choice">3. Query Planner 如何做出选择?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#explain-plan">4. 如何知道 PostgreSQL 最终选择了什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-types">5. 如果你问的确实是 Planner 的类型</a></li>
+        <li class="database-topic-page"><a href="./database-btree.html">B-tree</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-shape">1. B-tree 长什么样?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-binary">2. 为什么不用 Binary Search Tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-postgresql">3. PostgreSQL 怎么使用 B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-sql">4. B-tree 可以优化哪些 SQL?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-interview">5. 面试中怎么解释?</a></li>
+<li class="database-topic-page"><a href="./database-brin.html">BRIN Index</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-working">1. BRIN Index 是怎么工作的?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-query">2. 查询的时候发生了什么?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-btree">3. BRIN 和 B-tree 的区别</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-project">4. 为什么你的项目使用 BRIN?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-interview">5. 面试中怎么解释?</a></li>
+        <li class="database-topic-page"><a href="./database-composite.html">Composite B-tree Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-basics">1. Single-column Index vs. Composite Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-project">2. 为什么你的项目需要 Composite Index?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-column-order">3. 为什么 Column 的顺序很重要?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-and-brin">4. 为什么已经有 BRIN，还需要 Composite B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-interview">5. 面试英文回答</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-memory">6. 你可以这样记忆</a></li>
+        <li class="database-group-label">Database Performance Optimization</li>
+<li class="database-topic-label"><a href="./database-performance.html" aria-current="page">Rollup &amp; Pre-aggregation</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-what">1. Rollup 是什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-systems">2. 哪些数据库支持 Rollup?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-sql">3. 注意：Rollup Table 和 SQL ROLLUP 不一样</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-project">4. 你的 Real-Time Analytics Project 用的是哪一种?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-knowledge">5. 它的知识体系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-read-write">6. 它背后还有一个更通用的设计思想</a></li>
+      </ol>
+    </nav>
+    <a class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1"><article class="chapter database-notes performance-article">
+<p class="breadcrumb"><a href="../../index.html">All projects</a><span>/</span><a href="./database.html">Database</a><span>/</span><span>Database Performance Optimization</span><span>/</span><span>Rollup &amp; Pre-aggregation</span></p>
+<h1>Rollup &amp; Pre-aggregation</h1>
+<p>不是，<strong>Rollup 并不是 PostgreSQL 独有的，而是一种通用的数据聚合（Data Aggregation）思想。</strong></p>
+<p>Rollup 的本质是将细粒度（Fine-grained）的数据汇总成粗粒度（Coarse-grained）的数据。</p>
+<section id="rollup-what" data-database-chapter="rollup-what">
+<h2>1. Rollup 是什么?</h2>
+<figure class="performance-figure" id="rollup-minute" data-subnav="Minute Rollup">
+<figcaption>Raw Events（原始数据）</figcaption>
+<table class="database-table performance-values"><thead><tr><th>Timestamp</th><th>Event</th><th>Value</th></tr></thead><tbody>
+<tr><td>10:00:01</td><td>purchase</td><td>$20</td></tr>
+<tr><td>10:00:15</td><td>purchase</td><td>$30</td></tr>
+<tr><td>10:00:38</td><td>purchase</td><td>$50</td></tr>
+<tr><td>10:01:12</td><td>purchase</td><td>$40</td></tr>
+<tr><td>10:01:45</td><td>purchase</td><td>$60</td></tr>
+</tbody></table>
+<div class="performance-rollup-label"><div class="performance-arrow" aria-hidden="true">↓</div><strong>Minute Rollup</strong><span>按照分钟聚合</span><div class="performance-arrow" aria-hidden="true">↓</div></div>
+<table class="database-table performance-values"><thead><tr><th>Minute</th><th>Count</th><th>Total Value</th></tr></thead><tbody><tr><td>10:00</td><td>3</td><td>$100</td></tr><tr><td>10:01</td><td>2</td><td>$100</td></tr></tbody></table>
+</figure>
+<p>根据业务需求，还可以继续向上聚合：</p>
+<figure class="performance-figure performance-pyramid" id="rollup-levels" data-subnav="Raw Events → Daily Rollup" aria-label="Raw Events 到 Minute Rollup、Hourly Rollup、Daily Rollup 的逐层聚合">
+<div class="performance-level"><strong>Raw Events</strong><span>每一条原始事件</span></div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="performance-level"><strong>Minute Rollup</strong><span>每分钟统计</span></div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="performance-level"><strong>Hourly Rollup</strong><span>每小时统计</span></div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="performance-level"><strong>Daily Rollup</strong><span>每天统计</span></div>
+</figure>
+</section>
+<section id="rollup-systems" data-database-chapter="rollup-systems">
+<h2>2. 哪些数据库支持 Rollup?</h2>
+<table class="database-table" id="rollup-system-table" data-subnav="数据库 / 系统"><thead><tr><th>数据库 / 系统</th><th>实现方式</th></tr></thead><tbody>
+<tr><td>PostgreSQL</td><td>Rollup Table、Materialized View</td></tr>
+<tr><td>MySQL</td><td>Summary Table</td></tr>
+<tr><td>ClickHouse</td><td>AggregatingMergeTree、Materialized View</td></tr>
+<tr><td>TimescaleDB</td><td>Continuous Aggregates</td></tr>
+<tr><td>MongoDB</td><td>Aggregation Pipeline + 汇总集合</td></tr>
+<tr><td>Elasticsearch</td><td>Transforms、Downsampling</td></tr>
+<tr><td>BigQuery</td><td>Materialized View、聚合表</td></tr>
+</tbody></table>
+<p>不同数据库有不同的实现方式，但背后的设计思想是一样的。</p>
+</section>
+<section id="rollup-sql" data-database-chapter="rollup-sql">
+<h2>3. 注意：Rollup Table 和 SQL ROLLUP 不一样</h2>
+<p>PostgreSQL 确实有一个叫 <code class="language-sql">ROLLUP</code> 的 SQL 语法：</p>
+<div class="database-code" id="rollup-sql-example" data-subnav="SQL ROLLUP"><div class="database-code-label">SQL</div><pre><code class="language-sql">SELECT source, event_type, COUNT(*)
+FROM events
+GROUP BY ROLLUP(source, event_type);</code></pre></div>
+<p>但这和你项目里的 Minute Rollup Table 不是同一个东西。</p>
+<table class="database-table" id="rollup-comparison" data-subnav="SQL ROLLUP / Rollup Table"><thead><tr><th></th><th>SQL ROLLUP</th><th>Rollup Table</th></tr></thead><tbody>
+<tr><td>本质</td><td>SQL 聚合语法</td><td>数据库设计模式</td></tr>
+<tr><td>计算时间</td><td>查询时</td><td>提前计算或增量更新</td></tr>
+<tr><td>保存聚合结果</td><td>默认不保存</td><td>保存</td></tr>
+<tr><td>主要目的</td><td>生成多层级汇总</td><td>提高查询性能</td></tr>
+</tbody></table>
+</section>
+<section id="rollup-project" data-database-chapter="rollup-project">
+<h2>4. 你的 Real-Time Analytics Project 用的是哪一种?</h2>
+<p>根据你提供的项目描述，你使用的是 <strong>Incremental Pre-aggregation（增量预聚合）</strong>。</p>
+<p>也就是：</p>
+<figure class="performance-figure performance-pipeline" id="rollup-pipeline" data-subnav="Incremental Pre-aggregation（增量预聚合）">
+<div class="performance-incoming"><strong>Incoming Events</strong></div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="performance-destinations"><div class="performance-database performance-raw"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="6" rx="9" ry="4"/><path d="M7 6v18c0 5 18 5 18 0V6M7 12c0 5 18 5 18 0M7 18c0 5 18 5 18 0"/></svg><strong>Raw Events Table</strong><span>保存原始数据</span></div>
+<div class="performance-summary"><div class="performance-database"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="6" rx="9" ry="4"/><path d="M7 6v18c0 5 18 5 18 0V6M7 12c0 5 18 5 18 0M7 18c0 5 18 5 18 0"/></svg><strong>Minute Rollup Table</strong><span>增量更新统计结果</span></div><div class="performance-arrow" aria-hidden="true">↓</div><div class="performance-database performance-dashboard"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27v-6m6 6V17m6 10V13m6 14V9M3 16l8-8 6 4L28 2M21 2h7v7"/></svg><strong>Dashboard</strong></div></div>
+</div></figure>
+<p>你不需要 PostgreSQL 提供一个叫 Rollup Table 的特殊功能。它本身就可以是一张普通的数据库表，只不过里面存储的是预先计算好的聚合结果。</p>
+<p><strong>所以这是一个 System Design 层面的优化，而不仅仅是 PostgreSQL 层面的优化。</strong></p>
+<p>你可以把刚才学到的三个知识点分成不同层级：</p>
+<ul id="rollup-design-levels" data-subnav="BRIN Index、B-tree Index、Rollup Table"><li><strong>BRIN Index</strong>：PostgreSQL 提供的索引类型。</li><li><strong>B-tree Index</strong>：通用的数据结构与数据库索引技术。</li><li><strong>Rollup Table</strong>：通用的系统设计与数据建模模式。</li></ul>
+<p>即使以后你的项目从 PostgreSQL 迁移到 MySQL，Rollup Table 的设计思想依然适用。</p>
+</section>
+
+<section id="rollup-knowledge" data-database-chapter="rollup-knowledge">
+<p>有的。你想找的其实是 <strong>Rollup 这种技术所属的更高层级的知识体系</strong>，而不只是它的定义。</p>
+<p>最准确的分类是 <strong>Data Modeling（数据建模）</strong> 和 <strong>Database Performance Optimization（数据库性能优化）</strong>，同时也属于 <strong>System Design（系统设计）</strong> 的范畴。</p>
+<h2>5. 它的知识体系</h2>
+<figure class="performance-figure rollup-knowledge-tree" id="rollup-knowledge-tree" data-subnav="System Design → Rollup Table">
+<div class="rollup-system-root"><strong>System Design</strong><span>系统设计</span></div>
+<div class="rollup-knowledge-row rollup-depth-1"><span class="rollup-branch">↳</span><strong>Data Architecture</strong><span>数据架构</span></div>
+<div class="rollup-knowledge-row rollup-depth-2"><span class="rollup-branch">↳</span><strong>Data Modeling</strong><span>数据建模</span></div>
+<div class="rollup-knowledge-row rollup-depth-3"><span class="rollup-branch">↳</span><strong>Pre-aggregation</strong><span>预聚合</span></div>
+<div class="rollup-knowledge-row rollup-depth-4"><span class="rollup-branch">↳</span><span class="rollup-green">Rollup Table</span></div>
+<div class="rollup-knowledge-row rollup-depth-4"><span class="rollup-branch">↳</span><span>Materialized View</span></div>
+<div class="rollup-knowledge-row rollup-depth-4"><span class="rollup-branch">↳</span><span>Summary Table</span></div>
+</figure>
+<p class="rollup-knowledge-caption">这是一个便于学习的知识分类，并不是唯一的官方分类体系。</p>
+</section>
+<section id="rollup-read-write" data-database-chapter="rollup-read-write">
+<h2>6. 它背后还有一个更通用的设计思想</h2>
+<p>叫作 <strong>Read-Write Trade-off（读写权衡）</strong>，也可以理解为 <strong>Precomputation（预计算）</strong>。</p>
+<div class="rollup-tradeoff" id="rollup-tradeoff-diagram" data-subnav="Read-Write Trade-off（读写权衡）">
+<figure class="performance-figure"><figcaption>传统方式</figcaption>
+<div class="rollup-flow-label">Write</div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="rollup-flow-box">保存原始数据</div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="rollup-flow-label">Read</div>
+<div class="rollup-flow-box rollup-flow-result"><span>扫描、分组、计算</span><strong class="rollup-high-cost">读取成本高</strong></div>
+</figure>
+<figure class="performance-figure"><figcaption>Pre-aggregation</figcaption>
+<div class="rollup-flow-label">Write</div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="rollup-flow-box">保存数据 + 提前聚合</div><div class="performance-arrow" aria-hidden="true">↓</div>
+<div class="rollup-flow-label">Read</div>
+<div class="rollup-flow-box rollup-flow-result"><span>读取统计结果</span><strong class="rollup-low-cost">读取成本低</strong></div>
+</figure>
+</div>
+<p>这种思想不仅存在于数据库中，还广泛存在于缓存、分布式系统、数据仓库、搜索引擎等领域。</p>
+</section>
+</article></main><footer><a href="./database.html">Database</a></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script><script src="../../assets/js/database-secondary-nav.js?v=5"></script></body></html>

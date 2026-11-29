@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SQL、PostgreSQL 与 Query Planner 的区别与关系。">
+<title>Database — SQL、PostgreSQL 与 Query Planner</title>
+<link rel="stylesheet" href="../../assets/css/book.css?v=database-1">
+<link rel="stylesheet" href="../../assets/css/database.css?v=15">
+<link rel="stylesheet" href="../../assets/css/database-query-planner.css?v=2"></head>
+<body class="sidebar-open has-side-notes">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">Database</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./database.html">Database</a>
+    <nav id="contents" aria-label="Database notes">
+      <ol class="chapter-list">
+<li class="database-group-label">Database Management Systems</li>
+<li class="database-topic-label"><a href="./database.html">PostgreSQL &amp; SQL</a></li>
+
+        <li class="database-topic-page"><a href="./database.html" aria-current="page">SQL、PostgreSQL 与 Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#relationship">1. 三者之间的关系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-level">2. PostgreSQL 和 MySQL 才是同一个层级</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#database-differences">3. PostgreSQL 和 MySQL 的区别</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database.html#why-planner">4. 为什么需要 Query Planner?</a></li>
+        <li class="database-topic-page"><a href="./database-query-planner.html">Query Planner</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#query-processing">1. PostgreSQL 查询处理流程</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#execution-strategies">2. Query Planner 有哪些执行策略?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-choice">3. Query Planner 如何做出选择?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#explain-plan">4. 如何知道 PostgreSQL 最终选择了什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-query-planner.html#planner-types">5. 如果你问的确实是 Planner 的类型</a></li>
+        <li class="database-topic-page"><a href="./database-btree.html">B-tree</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-shape">1. B-tree 长什么样?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-binary">2. 为什么不用 Binary Search Tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-postgresql">3. PostgreSQL 怎么使用 B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-sql">4. B-tree 可以优化哪些 SQL?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-btree.html#btree-interview">5. 面试中怎么解释?</a></li>
+<li class="database-topic-page"><a href="./database-brin.html">BRIN Index</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-working">1. BRIN Index 是怎么工作的?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-query">2. 查询的时候发生了什么?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-btree">3. BRIN 和 B-tree 的区别</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-project">4. 为什么你的项目使用 BRIN?</a></li><li class="database-nav-subitem database-topic-chapter"><a href="./database-brin.html#brin-interview">5. 面试中怎么解释?</a></li>
+        <li class="database-topic-page"><a href="./database-composite.html">Composite B-tree Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-basics">1. Single-column Index vs. Composite Index</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-project">2. 为什么你的项目需要 Composite Index?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-column-order">3. 为什么 Column 的顺序很重要?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-and-brin">4. 为什么已经有 BRIN，还需要 Composite B-tree?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-interview">5. 面试英文回答</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-composite.html#composite-memory">6. 你可以这样记忆</a></li>
+        <li class="database-group-label">Database Performance Optimization</li>
+<li class="database-topic-label"><a href="./database-performance.html">Rollup &amp; Pre-aggregation</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-what">1. Rollup 是什么?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-systems">2. 哪些数据库支持 Rollup?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-sql">3. 注意：Rollup Table 和 SQL ROLLUP 不一样</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-project">4. 你的 Real-Time Analytics Project 用的是哪一种?</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-knowledge">5. 它的知识体系</a></li>
+        <li class="database-nav-subitem database-topic-chapter"><a href="./database-performance.html#rollup-read-write">6. 它背后还有一个更通用的设计思想</a></li>
+      </ol>
+    </nav>
+    <a class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1">
+  <section class="chapter database-notes">
+    <p class="breadcrumb"><a href="../../index.html">All projects</a><span>/</span><span>Database</span><span>/</span><span>Database Management Systems</span><span>/</span><span>PostgreSQL &amp; SQL</span></p>
+    <h1>SQL、PostgreSQL 与 Query Planner</h1>
+
+    <p>不是。<strong>SQL 和 PostgreSQL 根本不是同一个层级的东西。</strong></p>
+    <ul class="database-definitions">
+      <li><strong>SQL（Structured Query Language）</strong>：一种用于操作关系型数据库的语言。</li>
+      <li><strong>PostgreSQL</strong>：一个关系型数据库管理系统（RDBMS），负责存储、管理数据以及执行 SQL 语句。</li>
+      <li><strong>Query Planner</strong>：PostgreSQL 内部负责优化查询的一个组件。</li>
+    </ul>
+    <section id="relationship" data-database-chapter="relationship">
+<h2>1. 三者之间的关系</h2>
+    <figure class="database-diagram" aria-label="SQL 交给 PostgreSQL，依次经过 Parser、Query Planner 和 Executor，访问数据存储和索引。">
+      <div class="database-sql" id="relationship-sql-language" data-subnav="SQL（你使用的语言）">
+        <strong>SQL（你使用的语言）</strong>
+        <code>SELECT * FROM orders WHERE user_id = 123;</code>
+      </div>
+      <div class="database-arrow database-input-arrow" aria-hidden="true">→</div>
+      <div class="database-system" id="relationship-postgresql-system" data-subnav="PostgreSQL（数据库管理系统）">
+        <h3>PostgreSQL（数据库管理系统）</h3>
+        <div class="database-step database-parser"><strong>Parser</strong><span>理解你写的 SQL</span></div>
+        <div class="database-arrow" aria-hidden="true">↓</div>
+        <div class="database-step database-planner"><strong>Query Planner</strong><span>决定怎样查询最高效</span></div>
+        <div class="database-arrow" aria-hidden="true">↓</div>
+        <div class="database-step"><strong>Executor</strong><span>执行查询计划</span></div>
+        <div class="database-arrow" aria-hidden="true">↓</div>
+        <div class="database-resources">
+          <div class="database-resource">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="16" cy="7" rx="10" ry="4"/><path d="M6 7v18c0 5.3 20 5.3 20 0V7M6 16c0 5.3 20 5.3 20 0"/></svg>
+            <strong>Data Storage</strong><span>数据存储</span>
+          </div>
+          <div class="database-resource">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="6" r="3"/><circle cx="6" cy="26" r="3"/><circle cx="26" cy="26" r="3"/><path d="M16 9v7M6 23v-7h20v7"/></svg>
+            <strong>Indexes</strong><span>B-tree 等索引</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    
+</section>
+<section id="database-level" data-database-chapter="database-level">
+<h2>2. PostgreSQL 和 MySQL 才是同一个层级</h2>
+    <div class="database-table-wrap" role="region" aria-label="数据库名称与类型" tabindex="0">
+      <table class="database-table">
+        <thead><tr><th scope="col">名称</th><th scope="col">类型</th></tr></thead>
+        <tbody>
+          <tr id="database-level-table-row-1" data-subnav="SQL"><td>SQL</td><td>数据库查询语言</td></tr>
+          <tr id="database-level-table-row-2" data-subnav="PostgreSQL"><td>PostgreSQL</td><td>关系型数据库管理系统</td></tr>
+          <tr id="database-level-table-row-3" data-subnav="MySQL"><td>MySQL</td><td>关系型数据库管理系统</td></tr>
+          <tr id="database-level-table-row-4" data-subnav="SQLite"><td>SQLite</td><td>关系型数据库管理系统</td></tr>
+          <tr id="database-level-table-row-5" data-subnav="SQL Server"><td>SQL Server</td><td>关系型数据库管理系统</td></tr>
+          <tr id="database-level-table-row-6" data-subnav="Oracle Database"><td>Oracle Database</td><td>关系型数据库管理系统</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>这些数据库都支持 SQL，也都有各自的查询优化机制，但内部实现不完全相同。</p>
+
+    
+</section>
+<section id="database-differences" data-database-chapter="database-differences">
+<h2>3. PostgreSQL 和 MySQL 的区别是 Query Planner 吗?</h2>
+    <p>Query Planner 是区别之一，但不是全部。</p>
+    <div class="database-table-wrap" role="region" aria-label="PostgreSQL 与 MySQL 比较" tabindex="0">
+      <table class="database-table database-comparison">
+        <thead><tr><th scope="col">比较维度</th><th scope="col">PostgreSQL</th><th scope="col">MySQL</th></tr></thead>
+        <tbody>
+          <tr id="database-differences-table-row-1" data-subnav="查询语言"><th scope="row">查询语言</th><td>SQL</td><td>SQL</td></tr>
+          <tr id="database-differences-table-row-2" data-subnav="Query Optimizer"><th scope="row">Query Optimizer</th><td>自身实现</td><td>自身实现</td></tr>
+          <tr id="database-differences-table-row-3" data-subnav="索引类型"><th scope="row">索引类型</th><td>B-tree、Hash、GIN、GiST、BRIN 等</td><td>B-tree、Full-text、Spatial 等</td></tr>
+          <tr id="database-differences-table-row-4" data-subnav="JSON 支持"><th scope="row">JSON 支持</th><td>JSON、JSONB</td><td>JSON</td></tr>
+          <tr id="database-differences-table-row-5" data-subnav="存储机制"><th scope="row">存储机制</th><td>PostgreSQL 自身存储架构</td><td>支持 InnoDB 等存储引擎</td></tr>
+          <tr id="database-differences-table-row-6" data-subnav="并发控制"><th scope="row">并发控制</th><td>MVCC</td><td>InnoDB MVCC</td></tr>
+          <tr id="database-differences-table-row-7" data-subnav="扩展机制"><th scope="row">扩展机制</th><td>支持丰富的自定义扩展</td><td>支持插件等扩展机制</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    
+</section>
+<section id="why-planner" data-database-chapter="why-planner">
+<h2>4. 为什么需要 Query Planner?</h2>
+    <p>因为 <strong>SQL 是一种 Declarative Language（声明式语言）</strong>。</p>
+    <p>当你写：</p>
+    <div class="database-code">
+      <div class="database-code-label">SQL</div>
+      <pre><code><span class="sql-keyword">SELECT</span> <span class="sql-operator">*</span> <span class="sql-keyword">FROM</span> <span class="sql-identifier">orders</span>
+<span class="sql-keyword">WHERE</span> <span class="sql-identifier">user_id</span> <span class="sql-operator">=</span> <span class="sql-number">123</span>;</code></pre>
+    </div>
+    <p>你只告诉数据库：</p>
+    <p id="why-planner-what" data-subnav="What"><strong>What：</strong> 我要什么数据。</p>
+    <p>但你没有告诉数据库：</p>
+    <p id="why-planner-how" data-subnav="How"><strong>How：</strong> 应该如何找到这些数据。</p>
+    <p>于是 PostgreSQL 的 Query Planner 就会决定使用：</p>
+    <ul>
+      <li id="why-planner-scan-1" data-subnav="Sequential Scan">Sequential Scan</li>
+      <li id="why-planner-scan-2" data-subnav="Index Scan">Index Scan</li>
+      <li id="why-planner-scan-3" data-subnav="Bitmap Heap Scan">Bitmap Heap Scan</li>
+      <li id="why-planner-scan-4" data-subnav="Index Only Scan">Index Only Scan</li>
+    </ul>
+    <p>你不需要自己编写搜索算法，数据库会替你选择执行策略。</p>
+    <p><strong>一句话记忆：SQL 负责描述需求，PostgreSQL 负责实现需求，Query Planner 负责决定如何高效地实现需求。</strong></p>
+  
+</section>
+</section>
+</main>
+<footer><a href="../../index.html">All projects</a></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+<script src="../../assets/js/database-secondary-nav.js?v=5"></script>
+</body>
+</html>

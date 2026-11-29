@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project notes on real-time event ingestion, PostgreSQL rollups, Redis fan-out, and a live React analytics dashboard.">
+<title>Architecture — Real-Time Analytics Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/book.css?v=code-size-1">
+<style>
+.arch-flow{border:1px solid var(--rule);border-radius:14px;padding:22px;margin:22px 0}
+.arch-flow figcaption{font-weight:700;margin-bottom:18px;color:var(--ink)}
+.arch-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.arch-node{border:1px solid var(--rule);border-radius:10px;padding:15px;background:#f7f9fc}
+.arch-node strong,.arch-node span{display:block}.arch-node span{margin-top:6px;font-size:14px;line-height:1.6;color:var(--muted)}
+.arch-core{background:#eef3ff;border-color:#b8cbef;margin:0 auto}
+.arch-flow .arch-arrow{text-align:center;margin:12px 0;color:var(--muted);font-size:14px}
+.arch-flow .arch-boundary{margin:12px 0;padding:10px;border-left:3px solid #bc7b36;font-size:14px;color:var(--muted)}
+.arch-flow .arch-caption{font-size:14px;color:var(--muted);margin-bottom:0}
+.pipeline-overview{overflow-x:auto}
+.pipeline-overview svg{display:block;width:100%;min-width:650px;height:auto;color:var(--ink)}
+.pipeline-overview rect{fill:var(--paper);stroke:var(--rule,#dce3ed);stroke-width:1.5}
+.pipeline-overview .pipeline-storage{fill:var(--wash)}
+.pipeline-overview .pipeline-edge{fill:none;stroke:var(--blue);stroke-width:1.5}
+.pipeline-overview text{fill:currentColor;font-family:"DM Sans",system-ui,sans-serif;text-anchor:middle;font-size:16px}
+.pipeline-overview .pipeline-label{fill:var(--muted);font-size:13px;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.architecture-jump{display:block;line-height:2;margin:16px 0 24px}
+.architecture-jump a{display:inline;padding:0;white-space:normal}
+.analytics [id^="architecture-"]{scroll-margin-top:88px}
+@media(max-width:700px){.arch-row{grid-template-columns:1fr}.arch-flow{padding:16px}}
+</style>
+</head>
+<body class="sidebar-open">
+<a class="skip-link" href="#reading">Skip to content</a>
+<div class="reading-header"><span class="reading-title">One write path. Two ways to deliver updates.</span></div>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="./realtime-analytics-dashboard.html" title="Real-Time Analytics">Real-Time Analytics</a>
+    <nav id="contents" aria-label="Book chapters"><ol class="chapter-list"><li><div class="chapter-row"><span class="chapter-number">01</span><a title="Overview" href="./realtime-analytics-dashboard.html" class="">Overview</a></div></li><li><div class="chapter-row"><span class="chapter-number">02</span><a title="Architecture" href="./analytics-architecture.html" aria-current="page" class="">Architecture</a></div></li><li><div class="chapter-row"><span class="chapter-number">03</span><a title="Benchmarks" href="./analytics-benchmarks.html" class="">Benchmarks</a></div></li><li><div class="chapter-group"><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">04</span><a title="BQ" href="./analytics-bq.html">BQ</a></div></div><ul class="topic-list bq-topics"><li><a title="1. What events were being streamed, and what does each event represent?" href="./analytics-bq-events.html">1. What events were being streamed, and what does each event represent?</a></li><li><a title="2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?" href="./analytics-bq-redis.html">2. How does Redis pub/sub deliver real-time events to WebSocket connections across multiple pods?</a></li><li><a title="3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?" href="./analytics-bq-postgresql.html">3. What PostgreSQL indexes did you add, and what aggregation queries were they optimizing?</a><ul class="index-question-group"><li><a href="./analytics-bq-postgresql-analysis.html">题目分析</a></li></ul></li><li><a title="4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?" href="./analytics-bq-autoscaling.html">4. How did Kubernetes autoscaling handle WebSocket workers, and what metric triggered scaling?</a></li></ul></div></li><li><div class="chapter-row"><span class="chapter-number">05</span><a title="Source" href="./analytics-source.html" class="">Source</a></div></li><li><div class="chapter-label"><div class="chapter-row"><span class="chapter-number">06</span><a title="Tech Stack" href="./analytics-tech-stack.html" class="">Tech Stack</a></div></div></li><li><a title="Python &amp; Flask" href="./analytics-tech-python-flask.html" class="">Python &amp; Flask</a></li><li><div class="topic-row"><a title="PostgreSQL" href="./analytics-tech-postgresql.html" class="">PostgreSQL</a><div class="concepts"><ul><li><a title="Minute rollups" href="./analytics-tech-postgresql-rollup.html" class="">Minute rollups</a></li></ul></div></div></li><li><div class="topic-row"><a title="Redis" href="./analytics-tech-redis.html" class="">Redis</a><div class="concepts"><ul><li><a title="Redis 在这个项目里实际负责什么?" href="./analytics-tech-redis-implementation.html">Redis 在这个项目里实际负责什么?</a></li><li><a title="Redis Pub/Sub" href="./analytics-tech-redis-pubsub.html" class="">Redis Pub/Sub</a></li></ul></div></div></li><li><div class="topic-row"><a title="WebSockets" href="./analytics-tech-websockets.html" class="">WebSockets</a><div class="concepts"><ul><li><a title="Scaling &amp; reconnection" href="./analytics-tech-websockets.html#websocket-multi-pod-heading" class="">Scaling &amp; reconnection</a></li><li><a title="Backpressure &amp; slow clients" href="./analytics-tech-websockets.html#websocket-backpressure-heading" class="">Backpressure &amp; slow clients</a></li><li><a title="Snapshot reconciliation" href="./analytics-tech-websockets.html#snapshot-reconciliation-heading" class="">Snapshot reconciliation</a></li><li><a title="Consistency &amp; recovery" href="./analytics-tech-websockets.html#data-consistency-heading" class="">Consistency &amp; recovery</a></li><li><a title="Performance &amp; load testing" href="./analytics-tech-websockets.html#performance-diagnosis-heading" class="">Performance &amp; load testing</a></li><li><a title="Data lifecycle management" href="./analytics-tech-websockets.html#data-lifecycle-heading" class="">Data lifecycle management</a></li><li><a title="Observability &amp; alerting" href="./analytics-tech-websockets.html#observability-heading" class="">Observability &amp; alerting</a></li></ul></div></div></li><li><a title="React, Vite &amp; Recharts" href="./analytics-tech-react-vite-recharts.html" class="">React, Vite &amp; Recharts</a></li><li><div class="topic-row"><a title="Docker &amp; Kubernetes" href="./analytics-tech-docker-kubernetes.html" class="">Docker &amp; Kubernetes</a><div class="concepts"><ul><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#runtime-structure">Runtime structure</a><ul class="structure-topics"><li><a title="Deployment basics" href="./analytics-tech-kubernetes-deployment-basics.html">Deployment basics</a></li><li><a title="Cluster &amp; worker nodes" href="./analytics-tech-kubernetes-cluster-nodes.html">Cluster &amp; worker nodes</a></li><li><a title="Pods &amp; workers" href="./analytics-tech-kubernetes-pods-workers.html">Pods &amp; workers</a></li><li><a title="gevent" href="./analytics-tech-kubernetes-gevent.html">gevent</a></li><li><a title="Connection routing" href="./analytics-tech-kubernetes-connection-routing.html">Connection routing</a></li></ul></li><li class="structure-group"><a href="./analytics-tech-docker-kubernetes.html#management-structure">Management structure</a><ul class="structure-topics"><li><a title="Horizontal Pod Autoscaler (HPA)" href="./analytics-tech-kubernetes-hpa-metrics.html">Horizontal Pod Autoscaler (HPA)</a></li><li><a title="Scaling &amp; connections" href="./analytics-tech-kubernetes-scaling-connections.html">Scaling &amp; connections</a></li><li><a title="Runtime checks" href="./analytics-tech-kubernetes-runtime-checks.html">Runtime checks</a></li></ul></li></ul></div></div></li><li><a title="Vercel" href="./analytics-tech-vercel.html" class="">Vercel</a></li></ol></nav>
+    <a title="All projects" class="project-switch" href="../../index.html">All projects</a>
+  </div>
+</header>
+<main id="reading" tabindex="-1" class="analytics">
+  <section class="chapter" id="pipeline" aria-labelledby="pipeline-heading">
+    <p class="breadcrumb">Real-Time Analytics<span>/</span>Architecture</p>
+    <h1 id="pipeline-heading">One write path. Two ways to deliver updates.</h1>
+    <article class="pubsub-notes rollup-guide" lang="en" aria-label="System architecture based on the current code">
+      <p><strong>Collect events. Save them. Update every connected dashboard.</strong> Three sources share the same processing function, <code>ingest()</code>. The <code>source</code> field keeps their statistics separate.</p>
+      <ul>
+        <li><strong>PostgreSQL stores the data:</strong> individual events and per-minute totals.</li>
+        <li><strong>Redis speeds up live reads and broadcasts:</strong> it is optional in polling mode.</li>
+        <li><strong>The browser receives updates:</strong> WebSocket for an always-on backend; HTTP polling by default on Vercel.</li>
+      </ul>
+      <p>This page describes the repository’s code and configuration. It does not imply that every component is deployed or that every configuration has been tested in production.</p>
+      <nav class="architecture-jump" aria-label="On this page"><a href="#architecture-inputs">1. Inputs</a> · <a href="#architecture-write">2. Writes</a> · <a href="#architecture-modes">3. Delivery modes</a> · <a href="#architecture-read">4. Reads</a> · <a href="#architecture-recovery">5. Recovery</a> · <a href="#architecture-operations">6. Operations</a></nav>
+      <figure class="arch-flow pipeline-overview" aria-labelledby="pipeline-overview-caption">
+        <figcaption id="pipeline-overview-caption">The full pipeline: SSE in, WebSocket out</figcaption>
+        <svg viewBox="0 0 900 1590" role="img" aria-labelledby="pipeline-svg-title pipeline-svg-desc">
+          <title id="pipeline-svg-title">Event collection, storage, and delivery in an always-on deployment</title>
+          <desc id="pipeline-svg-desc">Three sources enter the same Flask application. The ingest function commits raw events and minute rollups to PostgreSQL, then updates Redis and publishes a message. Each worker subscribes independently and pushes matching events to its own browser connections. Browsers fetch historical data separately through REST.</desc>
+          <defs><marker id="pipeline-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--blue)"/></marker></defs>
+          <text class="pipeline-label" x="450" y="22">Three input sources. One processing function. Separate statistics per source.</text>
+          <g class="pipeline-edge" marker-end="url(#pipeline-arrow)">
+            <path d="M150 110V160"/><path d="M450 110V160"/><path d="M750 110V160"/>
+            <path d="M150 230V280"/><path d="M450 230V280"/><path d="M750 230V280"/>
+            <path d="M150 345V375H450V405"/><path d="M450 345V405"/><path d="M750 345V375H450"/>
+            <path d="M450 470V510"/>
+            <path d="M450 575V630"/>
+            <path d="M450 735V805"/>
+            <path d="M450 890V950"/>
+            <path d="M450 1015V1055H427V1160"/>
+            <path d="M450 1055H737V1160"/>
+            <path d="M427 1210V1230"/><path d="M737 1210V1230"/>
+            <path d="M427 1270V1290"/><path d="M737 1270V1290"/>
+            <path d="M427 1350V1440"/><path d="M737 1350V1440"/>
+          </g>
+          <g class="pipeline-edge" stroke-dasharray="5 5" marker-end="url(#pipeline-arrow)">
+            <path d="M275 682H135V1090"/>
+            <path d="M135 1160V1550H427V1510"/>
+            <path d="M427 1550H737V1510"/>
+          </g>
+          <rect class="pipeline-storage" x="15" y="45" width="270" height="65" rx="10"/>
+          <text x="150" y="73">Wikipedia / Wikimedia</text><text class="pipeline-label" x="150" y="97">source = wikipedia · live changes</text>
+          <rect class="pipeline-storage" x="315" y="45" width="270" height="65" rx="10"/>
+          <text x="450" y="73">Website visitors</text><text class="pipeline-label" x="450" y="97">source = site · visits and clicks</text>
+          <rect class="pipeline-storage" x="615" y="45" width="270" height="65" rx="10"/>
+          <text x="750" y="73">Synthetic test traffic</text><text class="pipeline-label" x="750" y="97">source = demo · generated events</text>
+          <text class="pipeline-label" x="150" y="141">Public SSE stream</text>
+          <text class="pipeline-label" x="450" y="141">Observe browser activity</text>
+          <text class="pipeline-label" x="750" y="141">Generate at a target rate</text>
+          <rect x="15" y="160" width="270" height="70" rx="10"/>
+          <text x="150" y="188">Python connector</text><text class="pipeline-label" x="150" y="213">connectors/wikipedia.py</text>
+          <rect x="315" y="160" width="270" height="70" rx="10"/>
+          <text x="450" y="188">Browser tracker</text><text class="pipeline-label" x="450" y="213">tracker/rta.js</text>
+          <rect x="615" y="160" width="270" height="70" rx="10"/>
+          <text x="750" y="188">Traffic simulator</text><text class="pipeline-label" x="750" y="213">scripts/simulate.py</text>
+          <text class="pipeline-label" x="150" y="261">HTTP POST · event batches</text>
+          <text class="pipeline-label" x="450" y="261">sendBeacon / fetch · HTTP POST</text>
+          <text class="pipeline-label" x="750" y="261">HTTP POST · event batches</text>
+          <rect x="15" y="280" width="270" height="65" rx="10"/>
+          <text x="150" y="308">/api/events</text><text class="pipeline-label" x="150" y="331">Sets source=wikipedia</text>
+          <rect x="315" y="280" width="270" height="65" rx="10"/>
+          <text x="450" y="308">/api/collect</text><text class="pipeline-label" x="450" y="331">Server forces source=site</text>
+          <rect x="615" y="280" width="270" height="65" rx="10"/>
+          <text x="750" y="308">/api/events</text><text class="pipeline-label" x="750" y="331">Missing source defaults to demo</text>
+          <rect x="275" y="405" width="350" height="65" rx="10"/>
+          <text x="450" y="433">One Flask app · validate()</text><text class="pipeline-label" x="450" y="456">Both routes validate the same event schema</text>
+          <rect x="275" y="510" width="350" height="65" rx="10"/>
+          <text x="450" y="538">One ingest() function</text><text class="pipeline-label" x="450" y="561">Group this batch by source + minute + type</text>
+          <text class="pipeline-label" x="560" y="607">1. Write to PostgreSQL</text>
+          <rect class="pipeline-storage" x="275" y="630" width="350" height="105" rx="10"/>
+          <text x="450" y="658">PostgreSQL · one transaction</text>
+          <text class="pipeline-label" x="450" y="682">INSERT raw events</text>
+          <text class="pipeline-label" x="450" y="704">UPSERT minute rollups</text>
+          <text x="450" y="725">COMMIT succeeds</text>
+          <text class="pipeline-label" x="590" y="768">2. Continue after COMMIT</text>
+          <text class="pipeline-label" x="155" y="954">History reads (dashed)</text>
+          <text class="pipeline-label" x="155" y="976">Read committed PostgreSQL data</text>
+          <rect class="pipeline-storage" x="275" y="805" width="350" height="85" rx="10"/>
+          <text x="450" y="834">Redis · update live data</text>
+          <text class="pipeline-label" x="450" y="859">Counters, HLL, dimensions, recent feed</text>
+          <text class="pipeline-label" x="450" y="880">First commands in a non-transactional pipeline</text>
+          <text class="pipeline-label" x="590" y="925">3. Publish after updates</text>
+          <rect class="pipeline-storage" x="275" y="950" width="350" height="65" rx="10"/>
+          <text x="450" y="977">Redis PUBLISH</text>
+          <text class="pipeline-label" x="450" y="1001">Last command in the same pipeline</text>
+          <text class="pipeline-label" x="670" y="1038">analytics:events · a copy for each subscriber</text>
+          <rect x="20" y="1090" width="230" height="70" rx="10"/>
+          <text x="135" y="1119">stats.py · history</text>
+          <text class="pipeline-label" x="135" y="1143">timeseries / breakdown</text>
+          <rect x="290" y="1100" width="275" height="280" rx="14"/>
+          <rect x="600" y="1100" width="275" height="280" rx="14"/>
+          <text x="427" y="1128">Pod A · worker A1</text>
+          <text x="737" y="1128">Pod B · worker B1</text>
+          <rect class="pipeline-storage" x="305" y="1160" width="245" height="50" rx="8"/>
+          <text x="427" y="1190">Own SUBSCRIBE</text>
+          <rect class="pipeline-storage" x="615" y="1160" width="245" height="50" rx="8"/>
+          <text x="737" y="1190">Own SUBSCRIBE</text>
+          <rect x="305" y="1230" width="245" height="40" rx="8"/>
+          <text x="427" y="1244">This worker’s Hub</text><text class="pipeline-label" x="427" y="1265">Filter events by source</text>
+          <rect x="615" y="1230" width="245" height="40" rx="8"/>
+          <text x="737" y="1244">This worker’s Hub</text><text class="pipeline-label" x="737" y="1265">Filter events by source</text>
+          <rect x="305" y="1290" width="245" height="60" rx="8"/>
+          <text x="427" y="1316">Per-connection queue → /ws</text>
+          <text class="pipeline-label" x="427" y="1338">Only sockets owned by A1</text>
+          <rect x="615" y="1290" width="245" height="60" rx="8"/>
+          <text x="737" y="1316">Per-connection queue → /ws</text>
+          <text class="pipeline-label" x="737" y="1338">Only sockets owned by B1</text>
+          <text class="pipeline-label" x="427" y="1410">WebSocket · A1 → its browsers</text>
+          <text class="pipeline-label" x="737" y="1410">WebSocket · B1 → its browsers</text>
+          <rect class="pipeline-storage" x="290" y="1440" width="275" height="70" rx="10"/>
+          <text x="427" y="1469">Browsers 1, 2… · React</text>
+          <text class="pipeline-label" x="427" y="1493">Connected to Pod A / worker A1</text>
+          <rect class="pipeline-storage" x="600" y="1440" width="275" height="70" rx="10"/>
+          <text x="737" y="1469">Browsers 3, 4… · React</text>
+          <text class="pipeline-label" x="737" y="1493">Connected to Pod B / worker B1</text>
+          <text class="pipeline-label" x="135" y="1220">REST /api/stats/*</text>
+          <text class="pipeline-label" x="135" y="1244">Separate browser requests</text>
+          <text class="pipeline-label" x="450" y="1580">Default: 2 workers per pod. Only 1 is shown per pod; each has its own subscription and sockets.</text>
+        </svg>
+        <p class="arch-caption">Read the solid arrows in order: PostgreSQL COMMIT → Redis updates → PUBLISH → worker subscriptions → browser connections. Dashed arrows show separate REST requests for history. Both /api/events boxes refer to the same route.</p>
+      </figure>
+      <h2 id="architecture-inputs">1. Three sources enter one processing function</h2>
+      <p><strong>The input route changes. The storage logic stays the same.</strong> Wikimedia supplies real content changes, the website tracker records visitor actions, and the simulator generates test events.</p>
+      <div class="analytics-table" role="region" aria-label="Event sources and entry points" tabindex="0"><table><thead><tr><th>Source</th><th>How it enters</th><th>What to remember</th></tr></thead><tbody>
+        <tr><td><strong>Wikimedia stream</strong><br><code>source=wikipedia</code></td><td><code>connectors/wikipedia.py</code> reads the public SSE feed, converts changes into this app’s event format, and sends batches to <code>POST /api/events</code>.</td><td>The connector has a bounded memory buffer and request retries. <code>Last-Event-ID</code> helps resume the upstream stream; it does not deduplicate database inserts.</td></tr>
+        <tr><td><strong>Website tracker</strong><br><code>source=site</code></td><td><code>tracker/rta.js</code> sends page views, link clicks, and engagement events to <code>POST /api/collect</code>. The server checks the Origin, filters some user agents, rate-limits by IP, and forces the source to <code>site</code>.</td><td>A beacon can be rejected or never arrive. This endpoint does not provide a durable delivery queue.</td></tr>
+        <tr><td><strong>Test traffic</strong><br><code>source=demo</code></td><td><code>scripts/simulate.py</code> generates synthetic events and posts batches to <code>/api/events</code>. Missing source values default to <code>demo</code>.</td><td>These are generated events, not real visitor or Wikimedia activity. The generator does not independently verify delivery to every browser.</td></tr>
+      </tbody></table></div>
+      <h3>Vercel uses another way to collect the same Wikimedia source</h3>
+      <p>The browser requests <code>/api/ingest/wikipedia</code>. The backend’s <code>wikipull.py</code> reads SSE for a short period, validates the events, and calls <code>ingest()</code> directly. It does not make another HTTP request to <code>/api/events</code>.</p>
+      <p>A PostgreSQL session advisory lock lets cooperating requests share one active pull. A request that cannot acquire the lock returns <code>busy</code>. This is an alternative collection method for <code>source=wikipedia</code>, not a fourth source.</p>
+
+      <h2 id="architecture-write">2. Commit PostgreSQL, then update Redis</h2>
+      <p><strong>The write path is sequential.</strong> PostgreSQL must commit before the code starts Redis updates.</p>
+      <figure class="arch-flow" aria-label="Sequential writes and the PostgreSQL transaction boundary">
+        <figcaption>One ingest batch, step by step</figcaption>
+        <ol>
+          <li><strong>Validate.</strong> Check source, type, user ID, value, properties, and event time.</li>
+          <li><strong>Group in memory.</strong> Calculate this batch’s count and value sum for each <code>source + event minute + type</code>.</li>
+          <li><strong>Write one PostgreSQL transaction.</strong> Insert the raw events and UPSERT their minute totals. Commit both together. A failure before commit rolls back the transaction.</li>
+          <li><strong>Update Redis, if configured.</strong> Queue counter updates, unique-user estimates, dimension counts, and recent-event entries.</li>
+          <li><strong>Publish.</strong> The last Redis pipeline command publishes the event batch to <code>analytics:events</code>.</li>
+          <li><strong>Return.</strong> The <code>/api/events</code> route creates its <code>202</code> response after <code>ingest()</code> returns.</li>
+        </ol>
+        <p class="arch-boundary"><strong>Transaction boundary:</strong> only the PostgreSQL writes commit together. Redis runs afterward, using <code>pipeline(transaction=False)</code>. Neither PostgreSQL and Redis together, nor the Redis pipeline itself, form one atomic transaction.</p>
+      </figure>
+      <h3>What the minute rollup stores</h3>
+      <p><code>events</code> stores each event. <code>event_rollup_minute</code> stores a count and value sum for each source, minute, and event type.</p>
+      <p>For example, two edit events at 10:01:05 and 10:01:40 increase the same 10:01 edit bucket by two. The next batch can add to that bucket again using <code>ON CONFLICT DO UPDATE</code>.</p>
+      <p>The rollup is an ordinary table updated during ingestion. It does not wait for a scheduled minute-end job. Repeating the same batch inserts and counts it again: there is no unique upstream event ID constraint or idempotent deduplication.</p>
+      <h3>When Redis is absent or unavailable</h3>
+      <ul>
+        <li><strong>No Redis configured:</strong> skip its operations and return after the PostgreSQL work succeeds.</li>
+        <li><strong>Redis configured but failing:</strong> the code does not automatically switch to PostgreSQL-only mode. PostgreSQL may already have committed when the error reaches the caller.</li>
+      </ul>
+
+      <h2 id="architecture-modes">3. Two ways to deliver live updates</h2>
+      <h3>A. Always-on backend: Redis Pub/Sub and WebSocket</h3>
+      <p><strong>Redis broadcasts to workers. Each worker sends to its own browsers.</strong> The application consumes Wikimedia over SSE; it does not directly use a Kafka producer or consumer.</p>
+      <figure class="arch-flow" aria-label="Redis broadcast and worker-local WebSocket delivery">
+        <figcaption>From a committed batch to a browser</figcaption>
+        <div class="arch-node arch-core"><strong>PUBLISH to analytics:events</strong><span>One Redis message can contain a batch of events.</span></div>
+        <p class="arch-arrow">↓ Each active worker subscription receives a copy</p>
+        <div class="arch-row">
+          <div class="arch-node"><strong>Worker A’s Hub</strong><span>Own Redis subscription.<br>Inbox capacity: 10,000 messages.</span></div>
+          <div class="arch-node"><strong>Worker B’s Hub</strong><span>Own Redis subscription.<br>Inbox capacity: 10,000 messages.</span></div>
+          <div class="arch-node"><strong>A new pod’s workers</strong><span>Start their own subscriptions.<br>Do not inherit old messages or connections.</span></div>
+        </div>
+        <p class="arch-arrow">↓ Merge arrivals over 10 ms, group by source, serialize</p>
+        <div class="arch-node"><strong>Connection queue → /ws → React</strong><span>Each connection holds up to 256 pending frames. Events go to matching source subscribers; <code>*</code> receives all sources.<br>The worker sends an initial <code>hello</code> summary and approximately one <code>stats</code> update per second. React applies buffered updates every 250 ms.</span></div>
+      </figure>
+      <p>Gunicorn defaults to two gevent workers per pod. A WebSocket stays with the worker that accepted it. Adding pods does not move existing connections; terminating a worker disconnects its clients.</p>
+      <p>Pub/Sub broadcasts copies rather than dividing work among competing consumers. A message published while a worker is disconnected is not saved for that worker.</p>
+
+      <h3>B. Vercel default: on-demand collection and HTTP polling</h3>
+      <p><strong>Vercel uses short-lived requests instead of a persistent WebSocket hub.</strong> The React app is static, and Flask runs through <code>api/index.py</code> as a Python function.</p>
+      <figure class="arch-flow" aria-label="Vercel collection and polling are separate request loops">
+        <figcaption>Two independent browser request loops</figcaption>
+        <div class="arch-node"><strong>Collection loop</strong><span>For Wikipedia with <code>wiki_pull=true</code>, request a pull immediately, then try every 20 seconds.<br>The backend obtains a session lock through a direct PostgreSQL connection, reads SSE for 25 seconds by default, and ingests batches.</span></div>
+        <p class="arch-arrow">Collected events are committed to PostgreSQL</p>
+        <div class="arch-node"><strong>Polling loop</strong><span>Request <code>/api/live?source=…&amp;after=…</code> to read new database rows.<br>The first request returns the current maximum event ID without events. Later requests read newer rows in ascending ID order.<br>Wait about one second after each request completes. Fetch the summary about every three successful poll cycles.</span></div>
+      </figure>
+      <ul>
+        <li><strong>Two different cursors:</strong> <code>connector_state</code> stores the upstream SSE position. The browser’s polling cursor stores a PostgreSQL event ID.</li>
+        <li><strong>Limited resume attempt:</strong> on-demand collection uses <code>Last-Event-ID</code> only if its saved state was updated within the past 120 seconds.</li>
+        <li><strong>Collection depends on requests:</strong> when nobody keeps requesting pulls, continuous collection is not guaranteed.</li>
+        <li><strong>Retention:</strong> after a normal pull return, enabled <code>WIKI_RETENTION_HOURS</code> cleanup attempts to delete up to 20,000 expired raw Wikimedia rows. It keeps rollups.</li>
+      </ul>
+      <p>The browser reads <code>/api/config</code> to choose a transport. A failed WebSocket does not automatically switch to polling. Vercel defaults to <code>REALTIME=poll</code> and no Redis; environment variables can override defaults, but the serverless path does not deploy persistent WebSocket workers.</p>
+
+      <h2 id="architecture-read">4. Each dashboard view has a data source</h2>
+      <p><strong>Historical charts always read PostgreSQL rollups.</strong> Other endpoints use Redis when configured, or PostgreSQL when Redis is absent.</p>
+      <div class="analytics-table" role="region" aria-label="Dashboard endpoints and their storage sources" tabindex="0"><table><thead><tr><th>View and endpoint</th><th>With Redis</th><th>Without Redis</th></tr></thead><tbody>
+        <tr><td>Trend chart<br><code>/api/stats/timeseries</code><br>Type totals<br><code>/api/stats/breakdown</code></td><td colspan="2">Read <code>event_rollup_minute</code> in PostgreSQL. Pub/Sub and Redis minute keys do not rebuild historical charts.</td></tr>
+        <tr><td>Summary KPIs<br><code>/api/stats/summary</code></td><td>Minute/day counters and HyperLogLog (HLL) estimates of unique users. Worker heartbeat keys supply connection totals.</td><td>Rollups supply event counts. Raw events supply distinct-user counts. <code>ws_clients=null</code>.</td></tr>
+        <tr><td>Top dimensions<br><code>/api/stats/dims</code></td><td>Merge per-minute Redis hashes and select the top values.</td><td>Group values from <code>events.props</code>. Available history depends on raw-event retention.</td></tr>
+        <tr><td>Recent events<br><code>/api/events/recent</code></td><td>Read a feed list holding up to 200 events. Each ingest batch adds at most its last 50 events per source.</td><td>Read raw events by descending ID.</td></tr>
+        <tr><td>Live polling<br><code>/api/live</code></td><td colspan="2">Always read PostgreSQL raw events using the <code>events.id</code> cursor. This endpoint does not use the Redis feed.</td></tr>
+      </tbody></table></div>
+      <p><strong>Configured Redis is not an automatic fallback cache.</strong> Missing Redis keys do not trigger database lookups. Redis read errors also have no general automatic PostgreSQL fallback.</p>
+      <p>Rollups keep counts and value sums. They cannot reconstruct user IDs, full properties, second-by-second activity, or the original event order.</p>
+
+      <h2 id="architecture-recovery">5. Reconnecting does not recover every missed event</h2>
+      <p><strong>The system saves events durably, delivers live updates on a best-effort basis, and refreshes some browser state.</strong> Those are three separate guarantees.</p>
+      <div class="analytics-table" role="region" aria-label="Failure handling and recovery limits" tabindex="0"><table><thead><tr><th>What fails?</th><th>What the code does</th><th>What remains unresolved</th></tr></thead><tbody>
+        <tr><td>PostgreSQL write</td><td>Roll back raw-event and rollup changes together.</td><td>A connection loss during commit can leave the outcome unknown. Retrying the batch has no idempotent deduplication.</td></tr>
+        <tr><td>Redis after PostgreSQL commits</td><td>Keep the committed database records and propagate the error.</td><td>No transactional outbox, automatic cache rebuild, or reliable republishing. Some Redis commands may already have run.</td></tr>
+        <tr><td>Redis subscription</td><td>Log the listener error, wait one second, and subscribe again.</td><td>Messages published while disconnected are not replayed.</td></tr>
+        <tr><td>Overloaded delivery queues</td><td>Bound the Hub inbox and client queues. Drop new items when full rather than block everyone.</td><td>No browser gap detection or dropped-frame notification. <code>Client.dropped</code> stays in memory; inbox drops have no counter.</td></tr>
+        <tr><td>Pod or worker exits</td><td>Reconnect with exponential backoff and random jitter. Reset backoff after opening. Send a new <code>hello</code> summary.</td><td>No connection migration, queue transfer, or historical replay. The retry base caps at 30 seconds; jitter makes the capped delay roughly 15–45 seconds.</td></tr>
+        <tr><td>Browser totals drift</td><td>Load REST data on initialization or source change. Replace breakdown and dimension totals every 60 seconds.</td><td>Reconnection does not refetch the time series or feed, or immediately refresh aggregates. REST snapshots and live messages have no shared version boundary.</td></tr>
+      </tbody></table></div>
+      <p>There is no end-to-end exactly-once guarantee. The current Redis deployment disables RDB snapshots and AOF persistence, and does not automatically rebuild live keys from PostgreSQL after restarting.</p>
+      <p>A transactional outbox would store a pending-publication record in the same PostgreSQL transaction as the event. That mechanism is not implemented here.</p>
+
+      <h2 id="architecture-operations">6. Deployment, monitoring, and health checks</h2>
+      <h3>Run the services</h3>
+      <ul>
+        <li><strong>Docker Compose:</strong> PostgreSQL, Redis, backend, Nginx frontend, and the always-on Wikimedia connector. The simulator is an optional demo profile. Nginx proxies <code>/api</code> and <code>/ws</code> to the backend.</li>
+        <li><strong>Kubernetes:</strong> service manifests, Ingress, health probes, and HPA. The backend HPA is configured for 2–10 pods. Scaling backend pods does not scale the database.</li>
+        <li><strong>Vercel:</strong> static React plus a Flask function, with polling and on-demand collection by default.</li>
+      </ul>
+      <h3>Observe the backend</h3>
+      <p>The repository includes a Docker monitoring setup:</p>
+      <ul>
+        <li><strong>Prometheus</strong> discovers backend replicas through Docker DNS, scrapes each replica’s <code>/metrics</code> every five seconds, and retains data for 15 days.</li>
+        <li><strong>Grafana</strong> has a provisioned Prometheus data source and analytics dashboard.</li>
+        <li><strong>Worker metrics</strong> are combined through <code>PROMETHEUS_MULTIPROC_DIR</code> and <code>render_metrics()</code>, so a scrape represents the container’s workers rather than only one worker.</li>
+      </ul>
+      <p>Kubernetes currently provides scrape annotations, not a complete Prometheus/Grafana deployment. Vercel rewrites do not route <code>/metrics</code> to the Python function. The monitoring configuration has no <code>rule_files</code>, alert rules, or notification channels.</p>
+      <h3>Know what each health endpoint proves</h3>
+      <div class="analytics-table" role="region" aria-label="Health endpoint scope" tabindex="0"><table><thead><tr><th>Endpoint</th><th>What it checks or exposes</th></tr></thead><tbody>
+        <tr><td><code>/healthz</code></td><td>The process can return a basic response.</td></tr>
+        <tr><td><code>/readyz</code></td><td>PostgreSQL responds to <code>SELECT 1</code>, and Redis responds if configured.</td></tr>
+        <tr><td><code>/metrics</code></td><td>Application metrics for a monitoring system to collect.</td></tr>
+      </tbody></table></div>
+      <p>None of these alone proves that Wikimedia collection is still running or that every event reached every browser. A dashboard also does not send alerts unless alerting is configured.</p>
+
+      <h2 id="architecture-reading">Follow the code</h2>
+      <ul>
+        <li><a href="./analytics-tech-postgresql.html">PostgreSQL</a> and <a href="./analytics-tech-postgresql-rollup.html">minute rollups</a>: schema, transactions, and historical queries.</li>
+        <li><a href="./analytics-tech-redis.html">Redis</a> and <a href="./analytics-tech-redis-pubsub.html">Pub/Sub</a>: live counters, read paths, and broadcasts.</li>
+        <li><a href="./analytics-tech-websockets.html#websocket-multi-pod-heading">Scaling and reconnection</a> and <a href="./analytics-tech-websockets.html#websocket-backpressure-heading">backpressure</a>: connection ownership and full queues.</li>
+        <li><a href="./analytics-tech-websockets.html#snapshot-reconciliation-heading">Snapshot reconciliation</a> and <a href="./analytics-tech-websockets.html#data-consistency-heading">consistency and recovery</a>: browser refreshes and delivery limits.</li>
+      </ul>
+      <p class="note">Source references: <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/__init__.py">Flask routes</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/ingest.py">ingestion</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/stats.py">queries</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/hub.py">Hub</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/backend/app/wikipull.py">on-demand collection</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/frontend/src/useLiveStream.js">browser state and transport</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/docker-compose.yml">Compose</a>, <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/blob/main/vercel.json">Vercel</a>, and <a href="https://github.com/emmazhang-ai-sde/realtime-analytics-dashboard/tree/main/monitoring">monitoring</a>.</p>
+    </article>
+  </section>
+</main>
+<footer class="page-end"><hr class="end-rule" aria-label="End of page"></footer>
+<script src="../../assets/js/book.js?v=sql-colors-3"></script>
+
+</body>
+</html>
